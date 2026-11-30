@@ -155,7 +155,7 @@ export default function GivePage() {
 
               <div className="font-sans font-bold text-base sm:text-lg lg:text-[24px] text-[#0a0a0a] leading-relaxed lg:leading-[43px] w-full space-y-1">
                 <p className="text-xs sm:text-sm lg:text-[16px] font-medium text-gray-700">Account Name:</p>
-                <p className="font-bold mb-2">RCCG NEXT LEVEL PROJECT PARTNERS ACCOUNT</p>
+                <p className="font-bold mb-2">RCCG-COURT OF HIS MAJESTY (SPECIAL PROJECT)</p>
 
                 <p className="text-xs sm:text-sm lg:text-[16px] font-medium text-gray-700">Bank Name:</p>
                 <p className="font-bold mb-2">Polaris Bank</p>
@@ -164,19 +164,19 @@ export default function GivePage() {
                   <div>
                     <p className="text-xs sm:text-sm lg:text-[16px] font-medium text-gray-700">Account Number:</p>
                     <p className="font-display font-recursive-mono font-bold text-2xl sm:text-3xl text-[#0a0a0a] tracking-wider">
-                      4092011875
+                      1771908732
                     </p>
                   </div>
                   <button
                     type="button"
-                    onClick={() => copyToClipboard("4092011875")}
+                    onClick={() => copyToClipboard("1771908732")}
                     className={`inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer shrink-0 shadow-sm ${
-                      copiedAccount === "4092011875"
+                      copiedAccount === "1771908732"
                         ? "bg-emerald-600 text-white"
                         : "bg-[#051202] text-white hover:bg-[#c88a04]"
                     }`}
                   >
-                    {copiedAccount === "4092011875" ? (
+                    {copiedAccount === "1771908732" ? (
                       <>
                         <Check className="size-4" />
                         <span>Copied</span>

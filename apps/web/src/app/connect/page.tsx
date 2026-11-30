@@ -4,7 +4,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { Mail, Phone, MapPin, Send, CheckCircle2, Loader2 } from "lucide-react";
 import { Container } from "@/components/layout/Container";
-import { SITE_CONFIG } from "@/lib/constants";
+import { SITE_CONFIG, SOCIAL_LINKS } from "@/lib/constants";
 
 export default function ConnectPage() {
   const [submitted, setSubmitted] = useState(false);
@@ -126,6 +126,27 @@ export default function ConnectPage() {
                       <h3 className="font-semibold text-[#051202] text-lg">Email</h3>
                       <p className="text-gray-600 text-sm mt-0.5">{SITE_CONFIG.email}</p>
                     </div>
+                  </div>
+
+                  {/* Social Media Links */}
+                  <div className="flex items-center gap-6">
+                    {SOCIAL_LINKS.map((item) => (
+                      <a
+                        key={item.platform}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="relative size-10 transition-transform hover:scale-110"
+                        aria-label={item.platform}
+                      >
+                        <Image
+                          src={item.icon}
+                          alt={item.platform}
+                          fill
+                          className="object-contain"
+                        />
+                      </a>
+                    ))}
                   </div>
                 </div>
               </div>

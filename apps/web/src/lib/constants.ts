@@ -12,7 +12,7 @@ export const SITE_CONFIG = {
   ogImage: "/images/og-image.jpg",
   address: "163 Ipaja Road, Abesan Estate Gate, Lagos, Nigeria",
   phone: "+234 803 306 8989",
-  email: "info@rccgchm.com",
+  email: "festivalofdestiny@gmail.com",
 } as const;
 
 export const NAV_LINKS = [
@@ -83,6 +83,7 @@ export const SOCIAL_LINKS = [
   { platform: "instagram", href: "https://instagram.com/rccgchm", icon: "/images/instagram.svg" },
   { platform: "tiktok", href: "https://tiktok.com/@rccg_chm", icon: "/images/tiktok.svg" },
   { platform: "x", href: "https://x.com/rccgchm", icon: "/images/x-twitter.svg" },
+  { platform: "telegram", href: "https://t.me/+c2UINljibL83MzRk", icon: "/images/telegram.svg" },
 ] as const;
 
 export const SUNDAY_SERVICES = [

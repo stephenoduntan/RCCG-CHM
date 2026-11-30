@@ -74,6 +74,12 @@ const departments = [
     description:
       "Ushering serves the congregation by creating a welcoming environment, guiding guests, and supporting the smooth flow of services.",
   },
+   {
+    name: "Media & Communications",
+    icon: "/images/departments/media-cast.svg",
+    description:
+      "Media & Communications manages the church's communication channels, including social media, website, and promotional materials.",
+  },
   {
     name: "Engineering",
     icon: "/images/departments/settings.svg",

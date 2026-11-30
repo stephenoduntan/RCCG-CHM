@@ -365,7 +365,7 @@ export default function NewHerePage() {
         <Container>
           <div className="text-center max-w-2xl mx-auto mb-14">
             <h2 className="font-sans font-bold text-3xl sm:text-4xl text-[#051202] mb-3">
-              Our Pastors & Leadership
+              Provincial Leadership
             </h2>
             <p className="text-gray-600 text-base">
               Dedicated shepherds passionate about teaching God&apos;s word and nurturing every member.

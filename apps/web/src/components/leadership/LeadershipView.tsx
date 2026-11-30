@@ -162,13 +162,13 @@ export function LeadershipView() {
 
         {/* ─── Category Filter Navigation ───────────────────────────── */}
         <section className="flex flex-col gap-8 sm:gap-10 pb-16 sm:pb-20 w-full">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-[#e5e5e5] pb-6">
-            <div>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-6">
+            {/* <div>
               <h2 className="font-display font-recursive-sans font-bold text-2xl sm:text-3xl lg:text-[40px] text-[#0a0a0a] leading-[1.2]">
                 Pastoral Leadership & Ministers
               </h2>
               <div className="bg-[#d61812] h-[5px] w-[124px] rounded-full mt-3" />
-            </div>
+            </div> */}
 
             {/* Filter Pills */}
             <div className="flex flex-wrap gap-2 sm:gap-2.5">

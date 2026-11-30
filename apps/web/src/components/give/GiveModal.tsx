@@ -28,10 +28,10 @@ export const BANK_ACCOUNTS: BankAccount[] = [
     icon: Gift,
   },
   {
-    category: "Project Partners",
+    category: "Special Project",
     bank: "Polaris Bank",
-    accountNumber: "4092011875",
-    accountName: "RCCG Next Level Project Partners",
+    accountNumber: "1771908732",
+    accountName: "RCCG-COURT OF HIS MAJESTY (SPECIAL PROJECT)",
     icon: Building2,
   },
   {
