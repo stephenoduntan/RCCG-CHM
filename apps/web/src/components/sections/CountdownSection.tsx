@@ -105,7 +105,7 @@ export function CountdownSection() {
               </p>
 
               {currentEvent.theme && (
-                <h2 className="font-sans font-bold text-2xl sm:text-4xl md:text-5xl text-[#0a0a0a] tracking-[2px] sm:tracking-[3px] uppercase leading-tight">
+                <h2 className="font-display font-recursive-mono font-bold text-2xl sm:text-4xl md:text-5xl text-[#0a0a0a] tracking-[2px] sm:tracking-[3px] uppercase leading-tight">
                   {currentEvent.theme}
                 </h2>
               )}

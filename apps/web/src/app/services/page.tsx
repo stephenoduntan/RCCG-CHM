@@ -32,7 +32,7 @@ const scheduleServices: ServiceSchedule[] = [
       "10:30 am Second Service",
       "Church Auditorium",
     ],
-    image: "/images/explore/community.webp",
+    image: "/images/explore/teachings.webp",
     imageAlt: "Sunday Worship Services at RCCG Court of His Majesty",
     isImageLeft: false,
   },
@@ -44,15 +44,15 @@ const scheduleServices: ServiceSchedule[] = [
     details: [
       "Tuesday",
       "6:00 pm to 7:30 pm",
-      "Bible Study Service",
+      "Bible Study",
       "Church Auditorium",
     ],
-    image: "/images/explore/teachings.webp",
+    image: "/images/services/digging deep.webp",
     imageAlt: "Digging Deep Bible Study Service",
     isImageLeft: true,
   },
   {
-    id: "faith-meeting",
+    id: "faith-clinic",
     nodeId: "2086:904",
     cardName: "card 5",
     watermark: ["FAITH", "CLINIC"],
@@ -62,8 +62,8 @@ const scheduleServices: ServiceSchedule[] = [
       "Prayer Meeting",
       "Church Auditorium",
     ],
-    image: "/images/explore/get-involved.webp",
-    imageAlt: "Faith Meeting Prayer Service",
+    image: "/images/services/faith clinic.webp",
+    imageAlt: "Faith Clinic Prayer Service",
     isImageLeft: false,
   },
   {
@@ -76,9 +76,23 @@ const scheduleServices: ServiceSchedule[] = [
       "6:00 pm to 7:30 pm",
       "Church Auditorium",
     ],
-    image: "/images/explore/ministries.webp",
+    image: "/images/services/holy communion.webp",
     imageAlt: "Holy Communion Service",
     isImageLeft: true,
+  },
+  {
+    id: "quarterly-fasting-prayer",
+    nodeId: "2086:921",
+    cardName: "card 9",
+    watermark: ["QUARTERLY", "FASTING & PRAYER"],
+    details: [
+      "First three days of the first week of every quarter",
+      "6:00 pm to 7:30 pm",
+      "Church Auditorium",
+    ],
+    image: "/images/services/quarterly fasting & prayer.webp",
+    imageAlt: "Quarterly Fasting & Prayer Program",
+    isImageLeft: false,
   },
 ];
 
@@ -285,7 +299,7 @@ export default function ServicesPage() {
                 className="object-cover opacity-20"
               />
               <div className="relative z-10 max-w-sm">
-                <div className="size-16 rounded-full bg-[#D61812]/20 border border-[#D61812] mx-auto flex items-center justify-center text-[#D61812] mb-4">
+                <div className="size-16 rounded-full bg-[#D61812]/20 border border-[#D61812] mx-auto flex items-center justify-center text-white mb-4">
                   <MapPin className="size-8" />
                 </div>
                 <h3 className="font-sans font-bold text-2xl mb-2 text-white">

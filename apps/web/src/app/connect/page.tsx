@@ -129,25 +129,30 @@ export default function ConnectPage() {
                   </div>
 
                   {/* Social Media Links */}
-                  <div className="flex items-center gap-6">
-                    {SOCIAL_LINKS.map((item) => (
-                      <a
-                        key={item.platform}
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="relative size-10 transition-transform hover:scale-110"
-                        aria-label={item.platform}
-                      >
-                        <Image
-                          src={item.icon}
-                          alt={item.platform}
-                          fill
-                          className="object-contain"
-                        />
-                      </a>
-                    ))}
-                  </div>
+                  <div>
+                    <div className="mb-2">
+                      <h3 className="font-semibold text-[#051202] text-lg">Follow Us</h3>
+                    </div>
+                    <div className="flex items-center gap-6">
+                      {SOCIAL_LINKS.map((item) => (
+                        <a
+                          key={item.platform}
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="relative size-10 transition-transform hover:scale-110"
+                          aria-label={item.platform}
+                        >
+                          <Image
+                            src={item.icon}
+                            alt={item.platform}
+                            fill
+                            className="object-contain"
+                          />
+                        </a>
+                      ))}
+                    </div>
+                  </div>  
                 </div>
               </div>
 

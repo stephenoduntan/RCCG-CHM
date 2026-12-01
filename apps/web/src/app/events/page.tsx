@@ -312,7 +312,7 @@ export default function EventsPage() {
         <Container className="max-w-[1440px]">
           {/* Header & Search Bar (Figma node 2086:1293) */}
           <div
-            className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 sm:mb-16 lg:mb-20 pb-4 border-b border-gray-100"
+            className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12 sm:mb-16 lg:mb-20 pb-4"
             data-node-id="2086:1293"
           >
             <div data-node-id="2086:1294">
@@ -516,7 +516,7 @@ export default function EventsPage() {
       >
         <Container className="max-w-[1440px]">
           {/* Section Header */}
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16 lg:mb-20 pb-4 border-b border-gray-100">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 sm:mb-16 lg:mb-20 pb-4">
             <div>
               {/* <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-700 border border-gray-200 uppercase tracking-wider mb-2">
                 <History className="size-3.5 text-gray-500" />

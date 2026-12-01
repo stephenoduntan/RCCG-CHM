@@ -176,7 +176,7 @@ export function CathedralGivingBox() {
             data-name="Project QR code"
           >
             <Image
-              src="/images/cathedral/cathedral-project-qr.png"
+              src="/images/cathedral/cathedral-qr.png"
               alt="Scan QR code for Next Level Cathedral project updates"
               width={268}
               height={268}

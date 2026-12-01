@@ -74,7 +74,7 @@ const groupsList: GroupItem[] = [
     watermark: ["YOUTH &", "YOUNG ADULTS"],
     description:
       "Empowering students, young professionals, and creatives through relevant doctrine, career networking, and spirit-filled praise.",
-    schedule: "",
+    schedule: "Every Third Sunday Main Service & Monthly Youth Nights",
     image: "./images/groups/rccgchm yaya.webp",
     imageAlt: "Youth and Young Adults ministry at RCCG Court of His Majesty",
     isImageLeft: true,
@@ -102,7 +102,7 @@ const groupsList: GroupItem[] = [
     watermark: ["WOMEN", "ON THEIR KNEES"],
     description:
       "A dedicated group for women to gather in prayer, study the Word, and support one another in their faith journey.",
-    schedule: "Weekly cohorts available on Mondays (11:30 PM) online",
+    schedule: "Every Monday (11:30 PM) online",
     image: "./images/groups/New women on their knees screen Nov. 2nd 2026.webp",
     imageAlt: "Women on Their Knees at RCCG Court of His Majesty",
     isImageLeft: true,
