@@ -368,9 +368,12 @@ NEXT_PUBLIC_SITE_URL=https://rccgchm.com
 
 # Paystack Online Giving & Category Subaccount Routing (Strictly Server-Only)
 PAYSTACK_SECRET_KEY=sk_live_or_test_your_paystack_secret_key
-PAYSTACK_SUBACCOUNT_OFFERING=ACCT_offering_subaccount_code
-PAYSTACK_SUBACCOUNT_TITHE=ACCT_tithe_subaccount_code
-PAYSTACK_SUBACCOUNT_PROJECT=ACCT_special_project_subaccount_code
+PAYSTACK_SUBACCOUNT_OFFERING=ACCT_offering_tithes_thanksgiving_subaccount
+PAYSTACK_SUBACCOUNT_WELFARE=ACCT_welfare_benevolence_subaccount
+PAYSTACK_SUBACCOUNT_PROJECT=ACCT_special_project_subaccount
+PAYSTACK_SUBACCOUNT_WOMEN=ACCT_good_women_fellowship_subaccount
+PAYSTACK_SUBACCOUNT_MEN=ACCT_mens_fellowship_subaccount
+PAYSTACK_SUBACCOUNT_CONFERENCE=ACCT_destiny_conference_subaccount
 ```
 
 ### 2. Admin Portal (`apps/admin/.env`)

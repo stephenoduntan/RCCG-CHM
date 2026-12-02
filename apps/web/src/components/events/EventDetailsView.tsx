@@ -503,7 +503,7 @@ export function EventDetailsView({ event }: EventDetailsViewProps) {
 
         {/* ─── Event Overview ────────────────── */}
         <section
-          className="w-full py-12 sm:py-16 lg:py-[72px] grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-[120px] items-start"
+          className="w-full py-12 sm:py-16 lg:py-[72px] grid grid-cols-1 lg:grid-cols-12 gap-10 items-start"
           data-node-id="2096:6868"
           data-name="Event overview"
         >

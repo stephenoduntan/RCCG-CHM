@@ -12,8 +12,15 @@ function isValidSubaccountCode(code?: string): code is string {
 }
 
 /**
- * Strictly maps validated giving category slugs on the server to Paystack Subaccounts (`ACCT_...`)
- * configured via server-only environment variables.
+ * Strictly maps validated giving categories on the server to Paystack Subaccounts (`ACCT_...`)
+ * configured via server-only environment variables:
+ * - PAYSTACK_SUBACCOUNT_OFFERING   -> Offering, Tithes, Thanksgiving
+ * - PAYSTACK_SUBACCOUNT_WELFARE    -> Welfare & Benevolence
+ * - PAYSTACK_SUBACCOUNT_PROJECT    -> Special Project (Next Level Cathedral)
+ * - PAYSTACK_SUBACCOUNT_WOMEN      -> Good Women Fellowship
+ * - PAYSTACK_SUBACCOUNT_MEN        -> Men's Fellowship
+ * - PAYSTACK_SUBACCOUNT_CONFERENCE -> Destiny Conference
+ *
  * Never trusts subaccount codes from client payloads.
  */
 export function resolvePaystackSubaccount(rawCategory: string): {
@@ -22,37 +29,81 @@ export function resolvePaystackSubaccount(rawCategory: string): {
 } {
   const normalized = (rawCategory || "").trim().toLowerCase();
 
-  if (normalized === "offering") {
+  // 1. Offering, Tithes, Thanksgiving -> PAYSTACK_SUBACCOUNT_OFFERING
+  if (normalized === "offering" || normalized === "tithe" || normalized === "tithes" || normalized === "thanksgiving") {
     const code = process.env.PAYSTACK_SUBACCOUNT_OFFERING;
+    const normalizedCategory =
+      normalized === "offering"
+        ? "Offering"
+        : normalized === "thanksgiving"
+        ? "Thanksgiving"
+        : "Tithes";
     return {
-      normalizedCategory: "Offering",
+      normalizedCategory,
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
     };
   }
 
-  if (normalized === "tithe") {
-    const code = process.env.PAYSTACK_SUBACCOUNT_TITHE;
+  // 2. Welfare & Benevolence -> PAYSTACK_SUBACCOUNT_WELFARE
+  if (normalized === "welfare" || normalized === "welfare & benevolence") {
+    const code = process.env.PAYSTACK_SUBACCOUNT_WELFARE;
     return {
-      normalizedCategory: "Tithe",
+      normalizedCategory: "Welfare & Benevolence",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
     };
   }
 
+  // 3. Special Project (Next Level Cathedral) -> PAYSTACK_SUBACCOUNT_PROJECT
   if (
     normalized === "project" ||
     normalized === "special project" ||
     normalized === "cathedral project" ||
-    normalized === "next level cathedral project"
+    normalized === "next level cathedral project" ||
+    normalized === "special project (next level cathedral)"
   ) {
     const code = process.env.PAYSTACK_SUBACCOUNT_PROJECT;
     return {
-      normalizedCategory: "Special Project",
+      normalizedCategory: "Special Project (Next Level Cathedral)",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
     };
   }
 
-  // Fallback for Thanksgiving, Destiny Conference, Welfare, Fellowships, etc.
-  // Cleanly settles into the primary Paystack settlement account.
+  // 4. Good Women Fellowship -> PAYSTACK_SUBACCOUNT_WOMEN
+  if (
+    normalized === "women" ||
+    normalized === "good women fellowship" ||
+    normalized === "good women's fellowship"
+  ) {
+    const code = process.env.PAYSTACK_SUBACCOUNT_WOMEN;
+    return {
+      normalizedCategory: "Good Women Fellowship",
+      subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
+    };
+  }
+
+  // 5. Men's Fellowship -> PAYSTACK_SUBACCOUNT_MEN
+  if (
+    normalized === "men" ||
+    normalized === "men's fellowship" ||
+    normalized === "mens fellowship"
+  ) {
+    const code = process.env.PAYSTACK_SUBACCOUNT_MEN;
+    return {
+      normalizedCategory: "Men's Fellowship",
+      subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
+    };
+  }
+
+  // 6. Destiny Conference -> PAYSTACK_SUBACCOUNT_CONFERENCE
+  if (normalized === "conference" || normalized === "destiny conference") {
+    const code = process.env.PAYSTACK_SUBACCOUNT_CONFERENCE;
+    return {
+      normalizedCategory: "Destiny Conference",
+      subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
+    };
+  }
+
+  // Fallback for any other category cleanly settles into primary Paystack settlement account
   return {
     normalizedCategory: rawCategory.trim() || "General Giving",
     subaccount: undefined,

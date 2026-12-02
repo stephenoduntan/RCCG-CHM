@@ -326,14 +326,14 @@ export function GiveModal({
                       }`}
                     >
                       <option value="" disabled>Select option</option>
-                      <option value="offering">Offering</option>
-                      <option value="tithe">Tithe</option>
-                      <option value="project">Special Project (Next Level Cathedral)</option>
+                      <option value="Offering">Offering</option>
+                      <option value="Tithes">Tithes</option>
                       <option value="Thanksgiving">Thanksgiving</option>
-                      <option value="Destiny Conference">Destiny Conference</option>
-                      <option value="Welfare">Welfare &amp; Benevolence</option>
-                      <option value="Men's Fellowship">Men&apos;s Fellowship</option>
+                      <option value="Welfare & Benevolence">Welfare &amp; Benevolence</option>
+                      <option value="Special Project (Next Level Cathedral)">Special Project (Next Level Cathedral)</option>
                       <option value="Good Women Fellowship">Good Women Fellowship</option>
+                      <option value="Men's Fellowship">Men&apos;s Fellowship</option>
+                      <option value="Destiny Conference">Destiny Conference</option>
                     </select>
                     <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
                       <Image

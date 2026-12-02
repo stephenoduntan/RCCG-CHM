@@ -122,10 +122,10 @@ export function AnnouncementsWidget() {
             {/* Modal Header */}
             <div className="px-6 py-5 border-b border-gray-100 flex items-start justify-between gap-4 bg-gradient-to-r from-[#180c62]/5 via-white to-amber-50/40">
               <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#180c62]/10 text-[#180c62] text-[11px] font-semibold uppercase tracking-wider">
+                {/* <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#180c62]/10 text-[#180c62] text-[11px] font-semibold uppercase tracking-wider">
                   <BellRing className="size-3" />
                   <span>Church Updates</span>
-                </div>
+                </div> */}
                 <h2
                   id="announcements-modal-title"
                   className="font-display font-recursive-sans font-bold text-xl sm:text-2xl text-[#0a0a0a]"
