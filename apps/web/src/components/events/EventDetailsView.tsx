@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Camera,
   Maximize2,
+  Play,
   X,
 } from "lucide-react";
 import { Container } from "@/components/layout/Container";
@@ -34,6 +35,28 @@ export function EventDetailsView({ event }: EventDetailsViewProps) {
   const [isCalendarMenuOpen, setIsCalendarMenuOpen] = useState(false);
   const calendarMenuRef = useRef<HTMLDivElement>(null);
   const [selectedPhoto, setSelectedPhoto] = useState<GalleryImage | null>(null);
+  const [isMontageModalOpen, setIsMontageModalOpen] = useState(false);
+
+  const hasMontageVideo = Boolean(event.videoUrl && event.videoUrl.trim());
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMontageModalOpen(false);
+        setSelectedPhoto(null);
+      }
+    };
+    if (isMontageModalOpen || selectedPhoto) {
+      document.body.style.overflow = "hidden";
+      window.addEventListener("keydown", handleEsc);
+    } else {
+      document.body.style.overflow = "unset";
+    }
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", handleEsc);
+    };
+  }, [isMontageModalOpen, selectedPhoto]);
 
   const isPastEvent = event.status.toLowerCase().includes("past");
   const specificImages = allGalleryImages.filter(
@@ -496,62 +519,113 @@ export function EventDetailsView({ event }: EventDetailsViewProps) {
             >
               {event.aboutTitle}
             </h2>
+            {(event.descriptionParagraphs && event.descriptionParagraphs.length > 0
+              ? event.descriptionParagraphs
+              : event.overviewParagraph1
+                  .replace(/\r\n/g, "\n")
+                  .split(/\n\s*\n/)
+                  .map((p) => p.trim())
+                  .filter(Boolean)
+            ).map((paragraph, idx) => (
+              <p
+                key={idx}
+                className="font-sans font-normal text-base sm:text-lg lg:text-[20px] text-[#606060] leading-[1.65] whitespace-pre-line"
+                data-node-id={idx === 0 ? "2096:6871" : undefined}
+              >
+                {paragraph}
+              </p>
+            ))}
             <p
-              className="font-sans font-normal text-base sm:text-lg lg:text-[20px] text-[#606060] leading-[1.6]"
-              data-node-id="2096:6871"
-            >
-              {event.overviewParagraph1}
-            </p>
-            <p
-              className="font-sans font-normal text-base sm:text-lg lg:text-[20px] text-[#606060] leading-[1.6]"
+              className="font-sans font-normal text-base sm:text-lg lg:text-[20px] text-[#606060] leading-[1.6] whitespace-pre-line"
               data-node-id="2096:6872"
             >
               {event.overviewParagraph2}
             </p>
           </div>
 
-          {/* Share Invitation (Node 2096:6873) */}
+          {/* Montage Video Player (Conditional) + Share Invitation (Node 2096:6873) */}
           <div
-            className="lg:col-span-4 flex flex-col gap-4 sm:gap-6 lg:pt-2"
+            className="lg:col-span-4 flex flex-col gap-8 sm:gap-10 lg:pt-2"
             data-node-id="2096:6873"
             data-name="Share invitation"
           >
-            <h3
-              className="font-display font-recursive-sans font-semibold text-xl sm:text-2xl lg:text-[28px] text-[#0a0a0a] tracking-tight leading-tight"
-              data-node-id="2096:6874"
-            >
-              {event.inviteHeading}
-            </h3>
-            <p
-              className="font-sans font-normal text-base sm:text-lg lg:text-[20px] text-[#606060] leading-[1.6]"
-              data-node-id="2096:6875"
-            >
-              {event.inviteCopy}
-            </p>
-            <div
-              className="flex items-center gap-3 pt-1"
-              data-node-id="2096:6876"
-              data-name="Share event"
-            >
-              <div
-                className="size-[22px] flex items-center justify-center text-[#180C62]"
-                data-node-id="2096:6877"
-                data-name="share-2"
-              >
-                {copied ? (
-                  <Check className="size-5 text-emerald-600 animate-pulse" />
-                ) : (
-                  <Share2 className="size-5" />
-                )}
+            {/* Conditional Montage Video Player directly above "Come with someone" */}
+            {hasMontageVideo && (
+              <div className="flex flex-col gap-3">
+                <p className="font-sans font-semibold text-xs uppercase tracking-wider text-[#180C62]">
+                  Event Montage Highlight
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsMontageModalOpen(true)}
+                  aria-label={`Play montage video for ${event.title}`}
+                  className="group relative w-full aspect-video rounded-[16px] overflow-hidden bg-black border border-gray-200 shadow-md hover:shadow-xl transition-all cursor-pointer text-left"
+                >
+                  <video
+                    src={event.videoUrl}
+                    poster={event.posterImage}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    className="w-full h-full object-cover opacity-85 group-hover:scale-105 group-hover:opacity-95 transition-all duration-500 pointer-events-none"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/25 to-black/20" />
+
+                  {/* Prominent Center Play Button */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <span className="size-14 sm:size-16 rounded-full bg-white/95 group-hover:bg-[#f0a505] text-[#051202] flex items-center justify-center shadow-2xl group-hover:scale-110 transition-all duration-300">
+                      <Play className="size-6 sm:size-7 fill-current ml-0.5" />
+                    </span>
+                  </div>
+
+                  <div className="absolute bottom-3 left-3.5 right-3.5 flex items-center justify-between text-white text-xs font-semibold">
+                    <span>Watch Video Montage</span>
+                    <span className="px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-xs border border-white/20 text-[10px] uppercase tracking-wider">
+                      Play
+                    </span>
+                  </div>
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="font-sans font-medium text-base lg:text-[18px] text-[#180C62] hover:text-[#c8a96e] underline underline-offset-4 cursor-pointer transition-colors"
-                data-node-id="2096:6879"
+            )}
+
+            <div className="flex flex-col gap-4 sm:gap-6">
+              <h3
+                className="font-display font-recursive-sans font-semibold text-xl sm:text-2xl lg:text-[28px] text-[#0a0a0a] tracking-tight leading-tight"
+                data-node-id="2096:6874"
               >
-                {copied ? "Link Copied to Clipboard!" : "Share this event"}
-              </button>
+                {event.inviteHeading}
+              </h3>
+              <p
+                className="font-sans font-normal text-base sm:text-lg lg:text-[20px] text-[#606060] leading-[1.6]"
+                data-node-id="2096:6875"
+              >
+                {event.inviteCopy}
+              </p>
+              <div
+                className="flex items-center gap-3 pt-1"
+                data-node-id="2096:6876"
+                data-name="Share event"
+              >
+                <div
+                  className="size-[22px] flex items-center justify-center text-[#180C62]"
+                  data-node-id="2096:6877"
+                  data-name="share-2"
+                >
+                  {copied ? (
+                    <Check className="size-5 text-emerald-600 animate-pulse" />
+                  ) : (
+                    <Share2 className="size-5" />
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="font-sans font-medium text-base lg:text-[18px] text-[#180C62] hover:text-[#c8a96e] underline underline-offset-4 cursor-pointer transition-colors"
+                  data-node-id="2096:6879"
+                >
+                  {copied ? "Link Copied to Clipboard!" : "Share this event"}
+                </button>
+              </div>
             </div>
           </div>
         </section>
@@ -756,6 +830,47 @@ export function EventDetailsView({ event }: EventDetailsViewProps) {
               <p className="text-xs text-[#c8a96e] font-semibold uppercase">{selectedPhoto.date}</p>
               <h4 className="font-display font-recursive-sans font-bold text-lg">{selectedPhoto.eventName}</h4>
               {/* {selectedPhoto.caption && <p className="text-xs text-gray-300">{selectedPhoto.caption}</p>} */}
+            </div>
+          </div>
+        )}
+
+        {/* ─── Accessible Montage Video Modal (z-50, Esc & Backdrop Dismiss) ──── */}
+        {isMontageModalOpen && hasMontageVideo && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${event.title} Montage Video`}
+            className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 animate-in fade-in duration-200"
+            onClick={() => setIsMontageModalOpen(false)}
+          >
+            <div
+              className="relative w-full max-w-5xl rounded-2xl overflow-hidden bg-black shadow-2xl border border-white/15"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 bg-black/80 border-b border-white/10 text-white">
+                <p className="font-display font-semibold text-sm sm:text-base truncate pr-4">
+                  {event.title} — Event Montage
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setIsMontageModalOpen(false)}
+                  aria-label="Close montage video modal"
+                  className="size-9 rounded-full bg-white/10 hover:bg-red-600 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="size-5" />
+                </button>
+              </div>
+
+              <div className="relative w-full aspect-video bg-black">
+                <video
+                  src={event.videoUrl}
+                  poster={event.posterImage}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-contain"
+                />
+              </div>
             </div>
           </div>
         )}

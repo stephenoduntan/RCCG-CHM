@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { SERMONS_DATA, Sermon } from "@/lib/sermons-data";
+import { Sermon } from "@/lib/sermons-data";
 import { ALL_EVENTS, EventItem } from "@/lib/events-data";
 import { ALL_BLOG_POSTS, BlogPost } from "@/lib/blog-data";
 import { GALLERY_IMAGES, GalleryImage } from "@/lib/gallery-data";
@@ -13,37 +13,56 @@ import {
   fetchSanityBlogs,
   fetchSanityGallery,
   fetchSanityLeadership,
+  fetchSanityGroups,
+  fetchSanityAnnouncements,
   fetchSanityHouseFellowship,
   fetchSanityWatchOnline,
+  GroupItem,
+  AnnouncementItem,
   WatchOnlineSettings,
   DEFAULT_WATCH_ONLINE,
 } from "@/lib/sanity/fetcher";
 
 export const STORAGE_KEYS = {
-  SERMONS: "chm_managed_sermons_v1",
-  EVENTS: "chm_managed_events_v1",
-  BLOGS: "chm_managed_blogs_v1",
-  GALLERY: "chm_managed_gallery_v1",
-  LEADERSHIP: "chm_managed_leadership_v1",
-  HOUSE_FELLOWSHIP: "chm_managed_house_fellowship_v2",
-  WATCH_ONLINE: "chm_managed_watch_online_v1",
+  SERMONS: "chm_managed_sermons_v3",
+  EVENTS: "chm_managed_events_v3",
+  BLOGS: "chm_managed_blogs_v3",
+  GALLERY: "chm_managed_gallery_v3",
+  LEADERSHIP: "chm_managed_leadership_v3",
+  GROUPS: "chm_managed_groups_v1",
+  ANNOUNCEMENTS: "chm_managed_announcements_v1",
+  HOUSE_FELLOWSHIP: "chm_managed_house_fellowship_v3",
+  WATCH_ONLINE: "chm_managed_watch_online_v2",
 } as const;
 
 export const SYNC_EVENT_NAME = "chm_content_sync";
 
-function triggerSync(type: "sermons" | "events" | "blogs" | "gallery" | "leadership" | "houseFellowship" | "watchOnline" | "all") {
+type SyncContentType =
+  | "sermons"
+  | "events"
+  | "blogs"
+  | "gallery"
+  | "leadership"
+  | "groups"
+  | "announcements"
+  | "houseFellowship"
+  | "watchOnline"
+  | "all";
+
+export function triggerSync(type: SyncContentType) {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent(SYNC_EVENT_NAME, { detail: { type } }));
   }
 }
 
-// ─── Shared Bundle Fetcher (Internal API -> Sanity Client Fallback) ─────────
 interface ContentBundle {
   sermons: Sermon[];
   events: EventItem[];
   blogs: BlogPost[];
   gallery: GalleryImage[];
   leadership: Leader[];
+  groups: GroupItem[];
+  announcements: AnnouncementItem[];
   houseFellowship: FellowshipCenter[];
   watchOnline?: WatchOnlineSettings;
 }
@@ -53,7 +72,6 @@ let cachedContentPromise: Promise<ContentBundle | null> | null = null;
 async function fetchManagedBundle(): Promise<ContentBundle | null> {
   if (typeof window === "undefined") return null;
 
-  // 1. Try server-side internal API route (Zero CORS, freshest Sanity data)
   try {
     const res = await fetch("/api/content", {
       cache: "no-store",
@@ -68,29 +86,52 @@ async function fetchManagedBundle(): Promise<ContentBundle | null> {
     console.warn("[ContentStore] /api/content fetch failed, falling back to direct Sanity client:", err);
   }
 
-  // 2. Direct Sanity client fallback
   try {
-    const [sermons, events, blogs, gallery, leadership, houseFellowship, watchOnline] =
-      await Promise.all([
-        fetchSanitySermons(),
-        fetchSanityEvents(),
-        fetchSanityBlogs(),
-        fetchSanityGallery(),
-        fetchSanityLeadership(),
-        fetchSanityHouseFellowship(),
-        fetchSanityWatchOnline(),
-      ]);
-    return { sermons, events, blogs, gallery, leadership, houseFellowship, watchOnline };
+    const [
+      sermons,
+      events,
+      blogs,
+      gallery,
+      leadership,
+      groups,
+      announcements,
+      houseFellowship,
+      watchOnline,
+    ] = await Promise.all([
+      fetchSanitySermons(),
+      fetchSanityEvents(),
+      fetchSanityBlogs(),
+      fetchSanityGallery(),
+      fetchSanityLeadership(),
+      fetchSanityGroups(),
+      fetchSanityAnnouncements(),
+      fetchSanityHouseFellowship(),
+      fetchSanityWatchOnline(),
+    ]);
+    return {
+      sermons,
+      events,
+      blogs,
+      gallery,
+      leadership,
+      groups,
+      announcements,
+      houseFellowship,
+      watchOnline,
+    };
   } catch (err) {
     console.error("[ContentStore] Sanity direct fallback failed:", err);
     return null;
   }
 }
 
+export function invalidateSharedContentCache() {
+  cachedContentPromise = null;
+}
+
 function getSharedContentBundle(): Promise<ContentBundle | null> {
   if (!cachedContentPromise) {
     cachedContentPromise = fetchManagedBundle().finally(() => {
-      // Re-enable fetching after 1.5 seconds so subsequent interactions get fresh data
       setTimeout(() => {
         cachedContentPromise = null;
       }, 1500);
@@ -99,16 +140,16 @@ function getSharedContentBundle(): Promise<ContentBundle | null> {
   return cachedContentPromise;
 }
 
-// ─── Sermons ─────────────────────────────────────────────────────────────────
+// ─── Sermons (Strictly Sanity-driven, no mock SERMONS_DATA fallback) ─────────
 export function getManagedSermons(): Sermon[] {
-  if (typeof window === "undefined") return SERMONS_DATA;
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.SERMONS);
-    if (!raw) return SERMONS_DATA;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SERMONS_DATA;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return SERMONS_DATA;
+    return [];
   }
 }
 
@@ -124,14 +165,14 @@ export function saveManagedSermons(sermons: Sermon[]) {
 
 // ─── Events ──────────────────────────────────────────────────────────────────
 export function getManagedEvents(): EventItem[] {
-  if (typeof window === "undefined") return ALL_EVENTS;
+  if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.EVENTS);
-    if (!raw) return ALL_EVENTS;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : ALL_EVENTS;
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return ALL_EVENTS;
+    return [];
   }
 }
 
@@ -187,21 +228,20 @@ export function saveManagedGallery(images: GalleryImage[]) {
     localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(images));
     triggerSync("gallery");
   } catch (err) {
-    console.error("Failed to save gallery images:", err);
+    console.error("Failed to save gallery:", err);
   }
 }
 
 // ─── Leadership ──────────────────────────────────────────────────────────────
 export function getManagedLeadership(): Leader[] {
-  const fallback = [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
-  if (typeof window === "undefined") return fallback;
+  if (typeof window === "undefined") return [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.LEADERSHIP);
-    if (!raw) return fallback;
+    if (!raw) return [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : fallback;
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
   } catch {
-    return fallback;
+    return [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
   }
 }
 
@@ -212,6 +252,52 @@ export function saveManagedLeadership(leaders: Leader[]) {
     triggerSync("leadership");
   } catch (err) {
     console.error("Failed to save leadership:", err);
+  }
+}
+
+// ─── Groups ──────────────────────────────────────────────────────────────────
+export function getManagedGroups(): GroupItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.GROUPS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveManagedGroups(groups: GroupItem[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.GROUPS, JSON.stringify(groups));
+    triggerSync("groups");
+  } catch (err) {
+    console.error("Failed to save groups:", err);
+  }
+}
+
+// ─── Announcements ───────────────────────────────────────────────────────────
+export function getManagedAnnouncements(): AnnouncementItem[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_KEYS.ANNOUNCEMENTS);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveManagedAnnouncements(items: AnnouncementItem[]) {
+  if (typeof window === "undefined") return;
+  try {
+    localStorage.setItem(STORAGE_KEYS.ANNOUNCEMENTS, JSON.stringify(items));
+    triggerSync("announcements");
+  } catch (err) {
+    console.error("Failed to save announcements:", err);
   }
 }
 
@@ -251,7 +337,7 @@ export function getManagedWatchOnline(): WatchOnlineSettings {
     const raw = localStorage.getItem(STORAGE_KEYS.WATCH_ONLINE);
     if (!raw) return DEFAULT_WATCH_ONLINE;
     const parsed = JSON.parse(raw);
-    return parsed && typeof parsed === "object" ? { ...DEFAULT_WATCH_ONLINE, ...parsed } : DEFAULT_WATCH_ONLINE;
+    return parsed && typeof parsed === "object" ? parsed : DEFAULT_WATCH_ONLINE;
   } catch {
     return DEFAULT_WATCH_ONLINE;
   }
@@ -267,35 +353,40 @@ export function saveManagedWatchOnline(settings: WatchOnlineSettings) {
   }
 }
 
-// ─── Reset Store ─────────────────────────────────────────────────────────────
-export function resetContentStore(
-  type: "all" | "sermons" | "events" | "blogs" | "gallery" | "leadership" | "houseFellowship" | "watchOnline" = "all"
-) {
+// ─── Reset & Backup Utilities ────────────────────────────────────────────────
+export function resetContentStore(type: SyncContentType = "all") {
   if (typeof window === "undefined") return;
   if (type === "all" || type === "sermons") localStorage.removeItem(STORAGE_KEYS.SERMONS);
   if (type === "all" || type === "events") localStorage.removeItem(STORAGE_KEYS.EVENTS);
   if (type === "all" || type === "blogs") localStorage.removeItem(STORAGE_KEYS.BLOGS);
   if (type === "all" || type === "gallery") localStorage.removeItem(STORAGE_KEYS.GALLERY);
   if (type === "all" || type === "leadership") localStorage.removeItem(STORAGE_KEYS.LEADERSHIP);
+  if (type === "all" || type === "groups") localStorage.removeItem(STORAGE_KEYS.GROUPS);
+  if (type === "all" || type === "announcements") localStorage.removeItem(STORAGE_KEYS.ANNOUNCEMENTS);
   if (type === "all" || type === "houseFellowship") localStorage.removeItem(STORAGE_KEYS.HOUSE_FELLOWSHIP);
   if (type === "all" || type === "watchOnline") localStorage.removeItem(STORAGE_KEYS.WATCH_ONLINE);
+  invalidateSharedContentCache();
   triggerSync(type);
 }
 
-// ─── Backup & Restore ────────────────────────────────────────────────────────
 export function exportContentBackup(): string {
-  const backup = {
-    church: "RCCG Court of His Majesty",
-    timestamp: new Date().toISOString(),
-    version: "1.0",
-    sermons: getManagedSermons(),
-    events: getManagedEvents(),
-    blogs: getManagedBlogs(),
-    gallery: getManagedGallery(),
-    leadership: getManagedLeadership(),
-    houseFellowship: getManagedHouseFellowship(),
-  };
-  return JSON.stringify(backup, null, 2);
+  return JSON.stringify(
+    {
+      version: "2.0.0",
+      exportedAt: new Date().toISOString(),
+      sermons: getManagedSermons(),
+      events: getManagedEvents(),
+      blogs: getManagedBlogs(),
+      gallery: getManagedGallery(),
+      leadership: getManagedLeadership(),
+      groups: getManagedGroups(),
+      announcements: getManagedAnnouncements(),
+      houseFellowship: getManagedHouseFellowship(),
+      watchOnline: getManagedWatchOnline(),
+    },
+    null,
+    2
+  );
 }
 
 export function importContentBackup(jsonString: string): boolean {
@@ -306,33 +397,39 @@ export function importContentBackup(jsonString: string): boolean {
     if (parsed.blogs && Array.isArray(parsed.blogs)) saveManagedBlogs(parsed.blogs);
     if (parsed.gallery && Array.isArray(parsed.gallery)) saveManagedGallery(parsed.gallery);
     if (parsed.leadership && Array.isArray(parsed.leadership)) saveManagedLeadership(parsed.leadership);
+    if (parsed.groups && Array.isArray(parsed.groups)) saveManagedGroups(parsed.groups);
+    if (parsed.announcements && Array.isArray(parsed.announcements)) saveManagedAnnouncements(parsed.announcements);
     if (parsed.houseFellowship && Array.isArray(parsed.houseFellowship)) saveManagedHouseFellowship(parsed.houseFellowship);
-    triggerSync("all");
+    if (parsed.watchOnline) saveManagedWatchOnline(parsed.watchOnline);
     return true;
   } catch {
     return false;
   }
 }
 
-// ─── React Hooks with Sanity Live Synchronization ───────────────────────────
+// ─── React Hooks with Automatic Sanity CMS Sync ──────────────────────────────
 export function useManagedSermons(): [Sermon[], (items: Sermon[]) => void, boolean] {
-  const [data, setData] = useState<Sermon[]>(SERMONS_DATA);
+  const [data, setData] = useState<Sermon[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const local = getManagedSermons();
-    setData(local);
-    setIsLoaded(true);
+    if (local.length > 0) {
+      setData(local);
+    }
 
     getSharedContentBundle()
       .then((bundle) => {
-        if (bundle && Array.isArray(bundle.sermons) && bundle.sermons.length > 0) {
+        if (bundle && Array.isArray(bundle.sermons)) {
           setData(bundle.sermons);
           saveManagedSermons(bundle.sermons);
         }
       })
       .catch((err) => {
         console.warn("[Sanity] Live sermons fetch fallback:", err);
+      })
+      .finally(() => {
+        setIsLoaded(true);
       });
 
     const handleSync = (e: Event) => {
@@ -359,23 +456,28 @@ export function useManagedSermons(): [Sermon[], (items: Sermon[]) => void, boole
 }
 
 export function useManagedEvents(): [EventItem[], (items: EventItem[]) => void, boolean] {
-  const [data, setData] = useState<EventItem[]>(ALL_EVENTS);
+  const [data, setData] = useState<EventItem[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
     const local = getManagedEvents();
-    setData(local);
-    setIsLoaded(true);
+    if (local.length > 0) {
+      setData(local);
+    }
 
     getSharedContentBundle()
       .then((bundle) => {
-        if (bundle && Array.isArray(bundle.events) && bundle.events.length > 0) {
+        if (bundle && Array.isArray(bundle.events)) {
           setData(bundle.events);
           saveManagedEvents(bundle.events);
         }
       })
       .catch((err) => {
         console.warn("[Sanity] Live events fetch fallback:", err);
+        setData(ALL_EVENTS);
+      })
+      .finally(() => {
+        setIsLoaded(true);
       });
 
     const handleSync = (e: Event) => {
@@ -412,7 +514,7 @@ export function useManagedBlogs(): [BlogPost[], (items: BlogPost[]) => void, boo
 
     getSharedContentBundle()
       .then((bundle) => {
-        if (bundle && Array.isArray(bundle.blogs) && bundle.blogs.length > 0) {
+        if (bundle && Array.isArray(bundle.blogs)) {
           setData(bundle.blogs);
           saveManagedBlogs(bundle.blogs);
         }
@@ -455,7 +557,7 @@ export function useManagedGallery(): [GalleryImage[], (items: GalleryImage[]) =>
 
     getSharedContentBundle()
       .then((bundle) => {
-        if (bundle && Array.isArray(bundle.gallery) && bundle.gallery.length > 0) {
+        if (bundle && Array.isArray(bundle.gallery)) {
           setData(bundle.gallery);
           saveManagedGallery(bundle.gallery);
         }
@@ -488,8 +590,7 @@ export function useManagedGallery(): [GalleryImage[], (items: GalleryImage[]) =>
 }
 
 export function useManagedLeadership(): [Leader[], (items: Leader[]) => void, boolean] {
-  const fallback = [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
-  const [data, setData] = useState<Leader[]>(fallback);
+  const [data, setData] = useState<Leader[]>([SENIOR_PASTORS, ...LEADERSHIP_TEAM]);
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
@@ -499,7 +600,7 @@ export function useManagedLeadership(): [Leader[], (items: Leader[]) => void, bo
 
     getSharedContentBundle()
       .then((bundle) => {
-        if (bundle && Array.isArray(bundle.leadership) && bundle.leadership.length > 0) {
+        if (bundle && Array.isArray(bundle.leadership)) {
           setData(bundle.leadership);
           saveManagedLeadership(bundle.leadership);
         }
@@ -531,6 +632,100 @@ export function useManagedLeadership(): [Leader[], (items: Leader[]) => void, bo
   return [data, update, isLoaded];
 }
 
+export function useManagedGroups(): [GroupItem[], (items: GroupItem[]) => void, boolean] {
+  const [data, setData] = useState<GroupItem[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    const local = getManagedGroups();
+    if (local.length > 0) setData(local);
+
+    getSharedContentBundle()
+      .then((bundle) => {
+        if (bundle && Array.isArray(bundle.groups)) {
+          setData(bundle.groups);
+          saveManagedGroups(bundle.groups);
+        }
+      })
+      .catch((err) => {
+        console.warn("[Sanity] Live groups fetch fallback:", err);
+      })
+      .finally(() => {
+        setIsLoaded(true);
+      });
+
+    const handleSync = (e: Event) => {
+      const customEvent = e as CustomEvent<{ type?: string }>;
+      if (!customEvent.detail || customEvent.detail.type === "groups" || customEvent.detail.type === "all") {
+        setData(getManagedGroups());
+      }
+    };
+
+    window.addEventListener(SYNC_EVENT_NAME, handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      window.removeEventListener(SYNC_EVENT_NAME, handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, []);
+
+  const update = (items: GroupItem[]) => {
+    setData(items);
+    saveManagedGroups(items);
+  };
+
+  return [data, update, isLoaded];
+}
+
+export function useManagedAnnouncements(): [AnnouncementItem[], (items: AnnouncementItem[]) => void, boolean] {
+  const [data, setData] = useState<AnnouncementItem[]>([]);
+  const [isLoaded, setIsLoaded] = useState(false);
+
+  useEffect(() => {
+    const local = getManagedAnnouncements();
+    if (local.length > 0) setData(local);
+
+    getSharedContentBundle()
+      .then((bundle) => {
+        if (bundle && Array.isArray(bundle.announcements)) {
+          setData(bundle.announcements);
+          saveManagedAnnouncements(bundle.announcements);
+        }
+      })
+      .catch((err) => {
+        console.warn("[Sanity] Live announcements fetch fallback:", err);
+      })
+      .finally(() => {
+        setIsLoaded(true);
+      });
+
+    const handleSync = (e: Event) => {
+      const customEvent = e as CustomEvent<{ type?: string }>;
+      if (
+        !customEvent.detail ||
+        customEvent.detail.type === "announcements" ||
+        customEvent.detail.type === "all"
+      ) {
+        setData(getManagedAnnouncements());
+      }
+    };
+
+    window.addEventListener(SYNC_EVENT_NAME, handleSync);
+    window.addEventListener("storage", handleSync);
+    return () => {
+      window.removeEventListener(SYNC_EVENT_NAME, handleSync);
+      window.removeEventListener("storage", handleSync);
+    };
+  }, []);
+
+  const update = (items: AnnouncementItem[]) => {
+    setData(items);
+    saveManagedAnnouncements(items);
+  };
+
+  return [data, update, isLoaded];
+}
+
 export function useManagedHouseFellowship(): [FellowshipCenter[], (items: FellowshipCenter[]) => void, boolean] {
   const [data, setData] = useState<FellowshipCenter[]>(HOUSE_FELLOWSHIP_CENTERS);
   const [isLoaded, setIsLoaded] = useState(false);
@@ -542,7 +737,7 @@ export function useManagedHouseFellowship(): [FellowshipCenter[], (items: Fellow
 
     getSharedContentBundle()
       .then((bundle) => {
-        if (bundle && Array.isArray(bundle.houseFellowship) && bundle.houseFellowship.length > 0) {
+        if (bundle && Array.isArray(bundle.houseFellowship)) {
           setData(bundle.houseFellowship);
           saveManagedHouseFellowship(bundle.houseFellowship);
         }
@@ -553,7 +748,11 @@ export function useManagedHouseFellowship(): [FellowshipCenter[], (items: Fellow
 
     const handleSync = (e: Event) => {
       const customEvent = e as CustomEvent<{ type?: string }>;
-      if (!customEvent.detail || customEvent.detail.type === "houseFellowship" || customEvent.detail.type === "all") {
+      if (
+        !customEvent.detail ||
+        customEvent.detail.type === "houseFellowship" ||
+        customEvent.detail.type === "all"
+      ) {
         setData(getManagedHouseFellowship());
       }
     };
@@ -574,7 +773,11 @@ export function useManagedHouseFellowship(): [FellowshipCenter[], (items: Fellow
   return [data, update, isLoaded];
 }
 
-export function useManagedWatchOnline(): [WatchOnlineSettings, (settings: WatchOnlineSettings) => void, boolean] {
+export function useManagedWatchOnline(): [
+  WatchOnlineSettings,
+  (settings: WatchOnlineSettings) => void,
+  boolean
+] {
   const [data, setData] = useState<WatchOnlineSettings>(DEFAULT_WATCH_ONLINE);
   const [isLoaded, setIsLoaded] = useState(false);
 

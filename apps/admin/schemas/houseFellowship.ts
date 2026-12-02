@@ -6,6 +6,13 @@ export const houseFellowshipType = defineType({
   type: "document",
   fields: [
     defineField({
+      name: "isPublished",
+      title: "Published Status (Visible on Website)",
+      type: "boolean",
+      initialValue: true,
+      description: "Toggle OFF to unpublish and hide this fellowship center from the public website without deleting it.",
+    }),
+    defineField({
       name: "centerName",
       title: "Center Name",
       type: "string",

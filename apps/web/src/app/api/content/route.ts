@@ -5,6 +5,8 @@ import {
   fetchSanityBlogs,
   fetchSanityGallery,
   fetchSanityLeadership,
+  fetchSanityGroups,
+  fetchSanityAnnouncements,
   fetchSanityHouseFellowship,
   fetchSanityWatchOnline,
 } from "@/lib/sanity/fetcher";
@@ -14,16 +16,27 @@ export const revalidate = 0;
 
 export async function GET() {
   try {
-    const [sermons, events, blogs, gallery, leadership, houseFellowship, watchOnline] =
-      await Promise.all([
-        fetchSanitySermons(),
-        fetchSanityEvents(),
-        fetchSanityBlogs(),
-        fetchSanityGallery(),
-        fetchSanityLeadership(),
-        fetchSanityHouseFellowship(),
-        fetchSanityWatchOnline(),
-      ]);
+    const [
+      sermons,
+      events,
+      blogs,
+      gallery,
+      leadership,
+      groups,
+      announcements,
+      houseFellowship,
+      watchOnline,
+    ] = await Promise.all([
+      fetchSanitySermons(),
+      fetchSanityEvents(),
+      fetchSanityBlogs(),
+      fetchSanityGallery(),
+      fetchSanityLeadership(),
+      fetchSanityGroups(),
+      fetchSanityAnnouncements(),
+      fetchSanityHouseFellowship(),
+      fetchSanityWatchOnline(),
+    ]);
 
     return NextResponse.json(
       {
@@ -36,6 +49,8 @@ export async function GET() {
           blogs,
           gallery,
           leadership,
+          groups,
+          announcements,
           houseFellowship,
           watchOnline,
         },
@@ -60,4 +75,3 @@ export async function GET() {
     );
   }
 }
-

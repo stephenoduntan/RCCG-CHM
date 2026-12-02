@@ -12,9 +12,11 @@ export interface EventDetail {
   addressLine1: string;
   addressLine2: string;
   posterImage: string;
+  videoUrl?: string;
   aboutTitle: string;
   overviewParagraph1: string;
   overviewParagraph2: string;
+  descriptionParagraphs?: string[];
   inviteHeading: string;
   inviteCopy: string;
   calendarEvent: {
@@ -426,11 +428,14 @@ export function getEventBySlug(slug?: string): EventDetail {
 
 export interface EventItem {
   id: string;
+  _sanityId?: string;
+  isPublished?: boolean;
   title: string;
   theme?: string;
   watermark?: [string, string];
   date: string;
   startDateIso?: string;
+  endDateIso?: string;
   time?: string;
   location?: string;
   description?: string;

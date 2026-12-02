@@ -6,6 +6,13 @@ export const leadershipType = defineType({
   type: "document",
   fields: [
     defineField({
+      name: "isPublished",
+      title: "Published Status (Visible on Website)",
+      type: "boolean",
+      initialValue: true,
+      description: "Toggle OFF to unpublish and hide this leader from the public website without deleting it.",
+    }),
+    defineField({
       name: "name",
       title: "Full Name",
       type: "string",
@@ -31,10 +38,10 @@ export const leadershipType = defineType({
       type: "string",
       options: {
         list: [
-          { title: "Pastoral Leadership", value: "pastoral" },
-          { title: "Assistant Pastors", value: "assistant" },
-          { title: "Ministry Heads", value: "ministry" },
-          { title: "Executive Council", value: "executive" },
+          { title: "Provincial Leaders", value: "provincial" },
+          { title: "Parish Leaders", value: "parish" },
+          { title: "Board of Ministers", value: "ministers" },
+          { title: "Ministry Directors", value: "directors" },
         ],
       },
       validation: (rule) => rule.required(),
@@ -69,6 +76,15 @@ export const leadershipType = defineType({
       title: "name",
       subtitle: "role",
       media: "image",
+      isPublished: "isPublished",
+    },
+    prepare({ title, subtitle, media, isPublished }) {
+      const statusPrefix = isPublished === false ? "[Unpublished / Draft] " : "";
+      return {
+        title: `${statusPrefix}${title || "Untitled Leader"}`,
+        subtitle: `${isPublished === false ? "Draft • " : "Published • "}${subtitle || "Leader"}`,
+        media,
+      };
     },
   },
 });

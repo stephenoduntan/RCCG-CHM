@@ -1,5 +1,9 @@
 import { Metadata } from "next";
-import { fetchSanitySermonBySlug, fetchSanitySermons } from "@/lib/sanity/fetcher";
+import {
+  fetchSanitySermonBySlug,
+  fetchSanitySermons,
+  fetchSanityRelatedSermons,
+} from "@/lib/sanity/fetcher";
 import { SermonWatchDetailView } from "@/components/sermons/SermonWatchDetailView";
 
 interface PageProps {
@@ -39,7 +43,16 @@ export async function generateStaticParams() {
 
 export default async function SermonWatchPage({ params }: PageProps) {
   const { slug } = await params;
-  const sermon = await fetchSanitySermonBySlug(slug);
+  const [sermon, relatedSermons] = await Promise.all([
+    fetchSanitySermonBySlug(slug),
+    fetchSanityRelatedSermons(slug),
+  ]);
 
-  return <SermonWatchDetailView sermon={sermon} requestedSlug={slug} />;
+  return (
+    <SermonWatchDetailView
+      sermon={sermon}
+      relatedSermons={relatedSermons}
+      requestedSlug={slug}
+    />
+  );
 }

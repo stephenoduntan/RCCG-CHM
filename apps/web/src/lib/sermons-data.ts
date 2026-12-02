@@ -6,6 +6,8 @@ export interface TranscriptSegment {
 
 export interface Sermon {
   id: string;
+  _sanityId?: string;
+  isPublished?: boolean;
   title: string;
   speaker: string;
   date: string;
@@ -14,6 +16,7 @@ export interface Sermon {
   thumbnail: string;
   youtubeId: string;
   description: string;
+  descriptionParagraphs?: string[];
   supportingCopy: string;
   biblePassage?: string;
   keyPoints?: string[];

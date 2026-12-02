@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Image from "next/image";
-import { Check, Copy, Heart, Building2, Gift, Globe, X } from "lucide-react";
+import { Check, Copy, Heart, Building2, Gift, Globe, X, Loader2 } from "lucide-react";
 
 export interface BankAccount {
   category: string;
@@ -24,7 +24,7 @@ export const BANK_ACCOUNTS: BankAccount[] = [
     category: "Destiny Conference",
     bank: "Polaris Bank",
     accountNumber: "1771237216",
-    accountName: "RCCG Court of His Majesty",
+    accountName: "RCCG-Court of His Ma",
     icon: Gift,
   },
   {
@@ -45,14 +45,14 @@ export const BANK_ACCOUNTS: BankAccount[] = [
     category: "Good Women's Fellowship",
     bank: "Polaris Bank",
     accountNumber: "1771923810",
-    accountName: "RCCG CHM Good Women Fellowship",
+    accountName: "RCCG Court of His Majesty Good Women Fellowship",
     icon: Globe,
   },
   {
     category: "Welfare",
     bank: "Polaris Bank",
     accountNumber: "4091907966",
-    accountName: "RCCG Court of His Majesty Welfare",
+    accountName: "RCCG-Court of His Majesty (Welfare)",
     icon: Heart,
   },
 ];
@@ -79,6 +79,7 @@ export function GiveModal({
   const [email, setEmail] = useState("");
   const [country, setCountry] = useState("Nigeria");
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isInitializing, setIsInitializing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
 
@@ -122,10 +123,11 @@ export function GiveModal({
     setTimeout(() => setCopiedAccount(null), 2500);
   };
 
-  const handlePaymentSubmit = (e: React.FormEvent) => {
+  const handlePaymentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!amount || parseFloat(amount) <= 0) {
-      setErrorMessage("Please enter a valid amount.");
+    const numericAmount = parseFloat(amount);
+    if (!amount || isNaN(numericAmount) || numericAmount < 100) {
+      setErrorMessage("Please enter a valid amount (minimum 100).");
       return;
     }
     if (!currency) {
@@ -144,9 +146,43 @@ export function GiveModal({
       setErrorMessage("Please enter your last name.");
       return;
     }
+    if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setErrorMessage("Please enter a valid email address for your payment receipt.");
+      return;
+    }
 
     setErrorMessage("");
-    setIsSubmitted(true);
+    setIsInitializing(true);
+
+    try {
+      const response = await fetch("/api/giving/initialize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: numericAmount,
+          currency,
+          category: givingType,
+          donorName: `${firstName.trim()} ${lastName.trim()}`.trim(),
+          email: email.trim(),
+          country,
+        }),
+      });
+
+      const data = await response.json();
+      if (!response.ok || !data?.success || !data?.authorization_url) {
+        throw new Error(
+          data?.error || "Unable to connect to Paystack checkout. Please try again."
+        );
+      }
+
+      // Redirect donor to Paystack hosted checkout
+      window.location.href = data.authorization_url;
+    } catch (err: any) {
+      setErrorMessage(
+        err?.message || "Payment initialization failed. Please try again."
+      );
+      setIsInitializing(false);
+    }
   };
 
   if (!isOpen) return null;
@@ -235,10 +271,10 @@ export function GiveModal({
                     <input
                       type="number"
                       step="any"
-                      min="0"
+                      min="100"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      placeholder="0"
+                      placeholder="1000"
                       required
                       className="w-full text-center font-sans font-normal text-3xl sm:text-4xl text-black outline-none bg-transparent placeholder:text-gray-300"
                     />
@@ -290,14 +326,14 @@ export function GiveModal({
                       }`}
                     >
                       <option value="" disabled>Select option</option>
-                      <option value="Tithe">Tithe</option>
-                      <option value="Offering">Offering</option>
+                      <option value="offering">Offering</option>
+                      <option value="tithe">Tithe</option>
+                      <option value="project">Special Project (Next Level Cathedral)</option>
                       <option value="Thanksgiving">Thanksgiving</option>
-                      <option value="Cathedral Project">Next Level Cathedral Project</option>
-                      <option value="Missions">Missions & Evangelism</option>
-                      <option value="Welfare">Welfare & Benevolence</option>
-                      <option value="First Fruit">First Fruit</option>
-                      <option value="Seed Faith">Seed Faith</option>
+                      <option value="Destiny Conference">Destiny Conference</option>
+                      <option value="Welfare">Welfare &amp; Benevolence</option>
+                      <option value="Men's Fellowship">Men&apos;s Fellowship</option>
+                      <option value="Good Women Fellowship">Good Women Fellowship</option>
                     </select>
                     <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-gray-400">
                       <Image
@@ -348,7 +384,7 @@ export function GiveModal({
                 {/* Email Field */}
                 <div className="flex flex-col gap-1.5 items-start w-full">
                   <label className="font-sans font-normal text-sm sm:text-base text-black">
-                    Email
+                    Email <span className="text-red-500">*</span>
                   </label>
                   <div className="border border-[#d0d2d6] rounded-[8px] p-3 w-full">
                     <input
@@ -356,6 +392,7 @@ export function GiveModal({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="Enter email address"
+                      required
                       className="w-full text-sm sm:text-base text-black outline-none bg-transparent placeholder:text-[#a8a8a8]"
                     />
                   </div>
@@ -377,6 +414,7 @@ export function GiveModal({
                       <option value="United Kingdom">United Kingdom</option>
                       <option value="United States">United States</option>
                       <option value="Canada">Canada</option>
+                      <option value="Dubai">Dubai</option>
                       <option value="Ghana">Ghana</option>
                       <option value="South Africa">South Africa</option>
                       <option value="Other">Other</option>
@@ -528,9 +566,17 @@ export function GiveModal({
             <button
               type="submit"
               form="give-modal-form"
-              className="bg-[#f0a505] hover:bg-[#d99504] text-[#0a0a0a] font-sans font-semibold text-base h-[50px] sm:h-[54px] rounded-[36px] w-full flex items-center justify-center transition-all cursor-pointer shadow-md hover:shadow-lg"
+              disabled={isInitializing}
+              className="bg-[#f0a505] hover:bg-[#d99504] disabled:opacity-65 text-[#0a0a0a] font-sans font-semibold text-base h-[50px] sm:h-[54px] rounded-[36px] w-full flex items-center justify-center gap-2 transition-all cursor-pointer shadow-md hover:shadow-lg"
             >
-              Make Payment
+              {isInitializing ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  <span>Redirecting to Paystack...</span>
+                </>
+              ) : (
+                <span>Make Payment</span>
+              )}
             </button>
           </div>
         )}

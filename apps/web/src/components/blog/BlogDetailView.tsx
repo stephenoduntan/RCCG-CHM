@@ -269,7 +269,7 @@ export function BlogDetailView({ post: initialPost }: BlogDetailViewProps) {
                   {section.paragraphs.map((p, pIdx) => (
                     <p
                       key={pIdx}
-                      className="font-sans font-normal text-base sm:text-lg lg:text-[21px] text-[#616161] leading-[1.6]"
+                      className="font-sans font-normal text-base sm:text-lg lg:text-[21px] text-[#616161] leading-[1.6] whitespace-pre-line"
                       data-node-id="2102:5541"
                       data-name="Supporting copy"
                     >

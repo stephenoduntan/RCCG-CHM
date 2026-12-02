@@ -1,22 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ChevronLeft, ChevronRight, Play, ArrowRight } from "lucide-react";
 import { Container } from "@/components/layout/Container";
-import { SERMONS_DATA } from "@/lib/sermons-data";
 import { useManagedSermons } from "@/lib/content-store";
 
 export function LatestSermonSection() {
-  const [sermons] = useManagedSermons();
+  const [sermons, , isLoaded] = useManagedSermons();
   const [index, setIndex] = useState(0);
 
-  const total = sermons.length || 1;
-  const prev = () => setIndex((i) => (i === 0 ? total - 1 : i - 1));
-  const next = () => setIndex((i) => (i === total - 1 ? 0 : i + 1));
+  const latestSermons = useMemo(() => {
+    return [...sermons]
+      .filter((s) => s.isPublished !== false)
+      .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
+      .slice(0, 5);
+  }, [sermons]);
 
-  const sermon = sermons[index] || sermons[0] || SERMONS_DATA[0];
+  const total = latestSermons.length;
+  const safeIndex = total > 0 && index < total ? index : 0;
+  const sermon = latestSermons[safeIndex];
+
+  const prev = () => {
+    if (total <= 1) return;
+    setIndex((i) => (i === 0 ? total - 1 : i - 1));
+  };
+  const next = () => {
+    if (total <= 1) return;
+    setIndex((i) => (i === total - 1 ? 0 : i + 1));
+  };
+
+  if (!isLoaded && latestSermons.length === 0) {
+    return (
+      <section className="w-full py-16 lg:py-24 bg-white">
+        <Container>
+          <div className="relative rounded-[32px] overflow-hidden bg-[#0c0f24] p-8 sm:p-12 lg:p-14 shadow-2xl h-[420px] animate-pulse" />
+        </Container>
+      </section>
+    );
+  }
+
+  if (isLoaded && latestSermons.length === 0) {
+    return null;
+  }
+
+  if (!sermon) return null;
 
   return (
     <section className="w-full py-16 lg:py-24 bg-white">
@@ -85,7 +114,7 @@ export function LatestSermonSection() {
                   <ChevronLeft className="size-6" />
                 </button>
                 <span className="text-xs text-gray-400 font-mono">
-                  {index + 1} / {total}
+                  {safeIndex + 1} / {total}
                 </span>
                 <button
                   type="button"

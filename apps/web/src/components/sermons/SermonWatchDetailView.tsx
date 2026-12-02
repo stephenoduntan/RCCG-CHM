@@ -5,16 +5,21 @@ import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, Check, BookOpen, FileText, Search, Copy, Clock } from "lucide-react";
 import { Container } from "@/components/layout/Container";
-import { Sermon, getRelatedSermons } from "@/lib/sermons-data";
+import { Sermon } from "@/lib/sermons-data";
 import { useManagedSermons } from "@/lib/content-store";
 import { extractYouTubeId } from "@/lib/sanity/fetcher";
 
 interface SermonWatchDetailViewProps {
   sermon: Sermon;
+  relatedSermons?: Sermon[];
   requestedSlug?: string;
 }
 
-export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: SermonWatchDetailViewProps) {
+export function SermonWatchDetailView({
+  sermon: initialSermon,
+  relatedSermons: initialRelatedSermons = [],
+  requestedSlug,
+}: SermonWatchDetailViewProps) {
   const [managedSermons] = useManagedSermons();
   const targetId = requestedSlug || initialSermon.id;
   const sermon = managedSermons.find((s) => s.id === targetId || s.id === initialSermon.id) || initialSermon;
@@ -26,7 +31,29 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
   const [isTranscriptCopied, setIsTranscriptCopied] = useState(false);
   const videoRef = useRef<HTMLDivElement>(null);
 
-  const relatedSermons = getRelatedSermons(sermon.id, 3);
+  const liveRelatedSermons = useMemo(() => {
+    const publishedPool = managedSermons.filter(
+      (s) => s.id !== sermon.id && s.isPublished !== false
+    );
+    if (publishedPool.length > 0) {
+      return [...publishedPool]
+        .sort((a, b) => (new Date(b.date).getTime() || 0) - (new Date(a.date).getTime() || 0))
+        .slice(0, 3);
+    }
+    return initialRelatedSermons.filter((s) => s.id !== sermon.id).slice(0, 3);
+  }, [managedSermons, initialRelatedSermons, sermon.id]);
+
+  const descriptionParagraphs = useMemo(() => {
+    if (sermon.descriptionParagraphs && sermon.descriptionParagraphs.length > 0) {
+      return sermon.descriptionParagraphs;
+    }
+    if (!sermon.description) return [];
+    return sermon.description
+      .replace(/\r\n/g, "\n")
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter(Boolean);
+  }, [sermon.description, sermon.descriptionParagraphs]);
 
   const handleCopyTranscript = async () => {
     if (!sermon.transcript || sermon.transcript.length === 0) return;
@@ -539,12 +566,17 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
                   data-node-id="2096:6058"
                   data-name="Description"
                 >
-                  <p
-                    className="text-base sm:text-lg lg:text-[20px] leading-relaxed text-[#404040]"
-                    data-node-id="2096:6059"
-                  >
-                    {sermon.description}
-                  </p>
+                  <div className="flex flex-col gap-4">
+                    {descriptionParagraphs.map((para, idx) => (
+                      <p
+                        key={idx}
+                        className="text-base sm:text-lg lg:text-[20px] leading-relaxed text-[#404040] whitespace-pre-line"
+                        data-node-id={idx === 0 ? "2096:6059" : undefined}
+                      >
+                        {para}
+                      </p>
+                    ))}
+                  </div>
 
                   {sermon.keyPoints && sermon.keyPoints.length > 0 && (
                     <div className="flex flex-col gap-3 pt-2">
@@ -560,7 +592,7 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
                             <span className="size-5 rounded-full bg-[#180c62]/10 text-[#180c62] flex items-center justify-center shrink-0 mt-0.5 text-xs font-semibold">
                               {idx + 1}
                             </span>
-                            <span>{point}</span>
+                            <span className="whitespace-pre-line">{point}</span>
                           </li>
                         ))}
                       </ul>
@@ -568,7 +600,7 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
                   )}
 
                   <p
-                    className="text-sm sm:text-base lg:text-[18px] leading-relaxed text-[#737373] pt-2 border-t border-[#f0f0f0]"
+                    className="text-sm sm:text-base lg:text-[18px] leading-relaxed text-[#737373] pt-2 border-t border-[#f0f0f0] whitespace-pre-line"
                     data-node-id="2096:6060"
                   >
                     {sermon.supportingCopy}
@@ -639,7 +671,7 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
                         </div>
 
                         {/* Spoken Text */}
-                        <p className="text-sm sm:text-base lg:text-[17px] text-[#374151] leading-relaxed font-sans flex-1">
+                        <p className="text-sm sm:text-base lg:text-[17px] text-[#374151] leading-relaxed font-sans flex-1 whitespace-pre-line">
                           {segment.text}
                         </p>
                       </div>
@@ -682,6 +714,7 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
         </section>
 
         {/* ─── Related Sermons (Figma node 2096:6061) ──────────────────── */}
+        {liveRelatedSermons.length > 0 && (
         <section
           className="border-t border-[#d0d2d6] flex flex-col gap-8 sm:gap-10 lg:gap-[40px] items-start pb-12 sm:pb-[80px] pt-8 sm:pt-[40px] relative w-full"
           data-node-id="2096:6061"
@@ -744,7 +777,7 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
             data-node-id="2096:6069"
             data-name="Sermon cards"
           >
-            {relatedSermons.map((item, idx) => {
+            {liveRelatedSermons.map((item, idx) => {
               const cardNodeId = idx === 0 ? "2150:25988" : idx === 1 ? "2150:25976" : "2150:25964";
               return (
                 <Link
@@ -812,6 +845,7 @@ export function SermonWatchDetailView({ sermon: initialSermon, requestedSlug }: 
             })}
           </div>
         </section>
+        )}
       </Container>
     </div>
   );

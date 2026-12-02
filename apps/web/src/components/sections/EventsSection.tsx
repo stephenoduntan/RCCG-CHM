@@ -8,50 +8,7 @@ import { motion, useMotionValue, useTransform, animate, MotionValue } from "fram
 import { Container } from "@/components/layout/Container";
 import { useManagedEvents } from "@/lib/content-store";
 import { EventItem } from "@/lib/events-data";
-
-// Exactly 4 items (does not exceed 4 as required)
-const EVENTS_DATA: EventItem[] = [
-  {
-    id: "festival-of-destiny",
-    title: "Festival of Destiny Conference 2026",
-    theme: "Choose Life",
-    date: "November 8th - 15th, 2026",
-    time: "6:00 PM Daily",
-    location: "Main Auditorium, Court of His Majesty",
-    videoUrl: "/videos/FOD 2026.webm",
-    link: "/events",
-  },
-  {
-    id: "mens-annual-conference",
-    title: "Men’s Annual Conference",
-    theme: "Kingdom Men of Impact",
-    date: "October 18th - 20th, 2026",
-    time: "9:00 AM & 5:00 PM",
-    location: "Main Sanctuary, RCCG CHM",
-    videoUrl: "/videos/men conf..webm",
-    link: "/events",
-  },
-  {
-    id: "ezzer-women-conference",
-    title: "Ezzer Women Annual Conference",
-    theme: "Women of Grace & Glory",
-    date: "September 12th - 14th, 2026",
-    time: "10:00 AM & 6:00 PM",
-    location: "RCCG Court of His Majesty",
-    videoUrl: "/videos/ezzer women montage.webm",
-    link: "/events",
-  },
-  {
-    id: "choose-life-encounter",
-    title: "Choose Life Conference",
-    theme: "Living Above Limits",
-    date: "August 22nd - 24th, 2026",
-    time: "5:30 PM",
-    location: "Court of His Majesty & Livestream",
-    videoUrl: "/videos/choose life action.webm",
-    link: "/events",
-  },
-];
+import { isEventConcluded } from "@/lib/sanity/fetcher";
 
 function lerp(a: number, b: number, t: number) {
   return a + (b - a) * t;
@@ -151,38 +108,63 @@ function Panel({
 }: PanelProps) {
   const isSolid = variant === "solid";
   const x = useTransform(motionProgress, (p) => getPanelStyle(offset - p, panelWidth, gap).x);
-  const rotateY = useTransform(motionProgress, (p) => getPanelStyle(offset - p, panelWidth, gap).rotateY);
-  const scale = useTransform(motionProgress, (p) => getPanelStyle(offset - p, panelWidth, gap).scale);
-  const transformOrigin = useTransform(motionProgress, (p) => getPanelStyle(offset - p, panelWidth, gap).originX);
-  const filter = useTransform(motionProgress, (p) => `blur(${getPanelStyle(offset - p, panelWidth, gap).blur.toFixed(2)}px)`);
-  const overlayOpacity = useTransform(motionProgress, (p) => getPanelStyle(offset - p, panelWidth, gap).overlay);
-  const zIndex = useTransform(motionProgress, (p) => getPanelStyle(offset - p, panelWidth, gap).zIndex);
+  const rotateY = useTransform(
+    motionProgress,
+    (p) => getPanelStyle(offset - p, panelWidth, gap).rotateY
+  );
+  const scale = useTransform(
+    motionProgress,
+    (p) => getPanelStyle(offset - p, panelWidth, gap).scale
+  );
+  const transformOrigin = useTransform(
+    motionProgress,
+    (p) => getPanelStyle(offset - p, panelWidth, gap).originX
+  );
+  const filter = useTransform(
+    motionProgress,
+    (p) => `blur(${getPanelStyle(offset - p, panelWidth, gap).blur.toFixed(2)}px)`
+  );
+  const overlayOpacity = useTransform(
+    motionProgress,
+    (p) => getPanelStyle(offset - p, panelWidth, gap).overlay
+  );
+  const zIndex = useTransform(
+    motionProgress,
+    (p) => getPanelStyle(offset - p, panelWidth, gap).zIndex
+  );
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const hasMontageVideo = Boolean(slide.videoUrl && slide.videoUrl.trim());
+  const fallbackBanner =
+    slide.posterImage || slide.image || "/images/events/fod-2026-poster.webp";
 
   useEffect(() => {
-    if (isCenter && videoRef.current) {
-      centerVideoRef.current = videoRef.current;
-      videoRef.current.muted = isMuted;
-      videoRef.current.play().catch(() => {});
+    if (isCenter) {
+      if (hasMontageVideo && videoRef.current) {
+        centerVideoRef.current = videoRef.current;
+        videoRef.current.muted = isMuted;
+        videoRef.current.play().catch(() => {});
+      } else {
+        centerVideoRef.current = null;
+      }
     }
-  }, [isCenter, isMuted, centerVideoRef]);
+  }, [isCenter, isMuted, hasMontageVideo, centerVideoRef]);
 
   return (
     <motion.div
       data-panel-offset={offset}
       onMouseEnter={() => {
-        if (isCenter) onMouseEnter?.();
+        if (isCenter && hasMontageVideo) onMouseEnter?.();
       }}
       onMouseLeave={() => {
-        if (isCenter) onMouseLeave?.();
+        if (isCenter && hasMontageVideo) onMouseLeave?.();
       }}
       onClick={(e) => {
         if (hasDragged.current) return;
         if (!isCenter) {
           e.stopPropagation();
           onSelect();
-        } else {
+        } else if (hasMontageVideo) {
           toggleMute();
         }
       }}
@@ -218,7 +200,7 @@ function Panel({
         />
       )}
 
-      {/* RECTANGULAR CINEMATIC VIDEO (No border-radius, subtle blur on sides) */}
+      {/* RECTANGULAR CINEMATIC MEDIA (Montage Video with Poster/Banner Fallback) */}
       <motion.div
         style={{
           position: "relative",
@@ -233,21 +215,36 @@ function Panel({
             : "0 10px 25px -5px rgba(0, 0, 0, 0.15)",
         }}
       >
-        <video
-          ref={videoRef}
-          src={slide.videoUrl || "/videos/FOD 2026.webm"}
-          autoPlay
-          loop
-          muted={!isCenter || isMuted}
-          playsInline
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-            pointerEvents: "none",
-          }}
-        />
+        {hasMontageVideo ? (
+          <video
+            ref={videoRef}
+            src={slide.videoUrl}
+            poster={fallbackBanner}
+            autoPlay
+            loop
+            muted={!isCenter || isMuted}
+            playsInline
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+              pointerEvents: "none",
+            }}
+          />
+        ) : (
+          <img
+            src={fallbackBanner}
+            alt={slide.title}
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+              pointerEvents: "none",
+            }}
+          />
+        )}
       </motion.div>
 
       {/* DISTINCTIVE DARK OVERLAY ON SIDE CARDS */}
@@ -263,8 +260,8 @@ function Panel({
         }}
       />
 
-      {/* Audio Mute/Hover Pill (Center Card Only) */}
-      {isCenter && (
+      {/* Audio Mute/Hover Pill (Center Card with Video Montage Only) */}
+      {isCenter && hasMontageVideo && (
         <div className="absolute bottom-4 right-4 z-20 pointer-events-auto">
           <button
             type="button"
@@ -279,12 +276,16 @@ function Panel({
             {isMuted ? (
               <>
                 <VolumeX className="size-4 text-white/80 group-hover/mute:text-white" />
-                <span className="text-xs font-medium tracking-wide text-white/90 pr-0.5">Hover for sound</span>
+                <span className="text-xs font-medium tracking-wide text-white/90 pr-0.5">
+                  Hover for sound
+                </span>
               </>
             ) : (
               <>
                 <Volume2 className="size-4 text-[#c8a96e] animate-pulse" />
-                <span className="text-xs font-medium tracking-wide text-[#c8a96e] pr-0.5">Sound on</span>
+                <span className="text-xs font-medium tracking-wide text-[#c8a96e] pr-0.5">
+                  Sound on
+                </span>
               </>
             )}
           </button>
@@ -319,16 +320,37 @@ export function EventsSection({
   const hasDragged = useRef(false);
   const centerVideoRef = useRef<HTMLVideoElement | null>(null);
 
-  const [managedEvents] = useManagedEvents();
+  const [managedEvents, , isLoaded] = useManagedEvents();
+
+  // Strictly filter to UPCOMING published events only (date >= now() and !isPast).
   const slides = useMemo(() => {
-    const withVideos = managedEvents.filter((e) => Boolean(e.videoUrl));
-    return withVideos.length >= 4 ? withVideos.slice(0, 4) : managedEvents.slice(0, 4);
+    return managedEvents
+      .filter(
+        (e) =>
+          e.isPublished !== false &&
+          !isEventConcluded({
+            isPast: e.isPast,
+            startDateIso: e.startDateIso,
+            endDateIso: e.endDateIso,
+          })
+      )
+      .sort((a, b) => {
+        const ta = new Date(a.startDateIso || 0).getTime() || 0;
+        const tb = new Date(b.startDateIso || 0).getTime() || 0;
+        return ta - tb;
+      });
   }, [managedEvents]);
 
-  const total = slides.length || 1;
-  const currentEvent = slides[currentIndex] || slides[0] || EVENTS_DATA[0];
+  const total = slides.length;
+  const safeIndex = total > 0 ? ((currentIndex % total) + total) % total : 0;
+  const currentEvent = slides[safeIndex];
 
-  // Track responsive dimensions
+  useEffect(() => {
+    if (currentIndex >= total && total > 0) {
+      setCurrentIndex(0);
+    }
+  }, [total, currentIndex]);
+
   useEffect(() => {
     const handleResize = () => {
       setWindowWidth(window.innerWidth);
@@ -338,7 +360,6 @@ export function EventsSection({
     return () => window.removeEventListener("resize", handleResize);
   }, []);
 
-  // Panel sizing: Responsive width, 16:9 ratio, 40px gap (24px on mobile)
   const isMobile = windowWidth < 640;
   const panelWidth = useMemo(() => {
     if (windowWidth < 640) return Math.min(520, windowWidth * 0.82);
@@ -349,7 +370,6 @@ export function EventsSection({
   const panelHeight = useMemo(() => panelWidth * (9 / 16), [panelWidth]);
   const panelGap = isMobile ? 24 : 40;
 
-  // Spring animation configs matching cinematic reference
   const springConfig = {
     type: "spring" as const,
     stiffness: 240,
@@ -364,9 +384,8 @@ export function EventsSection({
     mass: 0.8,
   };
 
-  // Navigate to Next
   const handleNext = useCallback(() => {
-    if (isAnimatingRef.current) return;
+    if (isAnimatingRef.current || total <= 1) return;
     isAnimatingRef.current = true;
     setIsMuted(true);
     setIsReflectionVisible(false);
@@ -381,9 +400,8 @@ export function EventsSection({
     });
   }, [motionProgress, total]);
 
-  // Navigate to Prev
   const handlePrev = useCallback(() => {
-    if (isAnimatingRef.current) return;
+    if (isAnimatingRef.current || total <= 1) return;
     isAnimatingRef.current = true;
     setIsMuted(true);
     setIsReflectionVisible(false);
@@ -398,16 +416,12 @@ export function EventsSection({
     });
   }, [motionProgress, total]);
 
-  // Hover volume handling (matching HeroSection.tsx)
   const handleMouseEnterCard = useCallback(() => {
     setIsMuted(false);
     if (centerVideoRef.current) {
       centerVideoRef.current.muted = false;
       centerVideoRef.current.volume = 1;
-      const p = centerVideoRef.current.play();
-      if (p !== undefined) {
-        p.catch(() => {});
-      }
+      centerVideoRef.current.play()?.catch(() => {});
     }
   }, []);
 
@@ -425,7 +439,6 @@ export function EventsSection({
     }
   }, []);
 
-  // Manual toggle fallback
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => {
       const nextMuted = !prev;
@@ -440,19 +453,18 @@ export function EventsSection({
     });
   }, []);
 
-  // Keyboard navigation
   useEffect(() => {
+    if (total <= 1) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft") handlePrev();
       if (e.key === "ArrowRight") handleNext();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handlePrev, handleNext]);
+  }, [handlePrev, handleNext, total]);
 
-  // Pointer Drag Handlers (1:1 tracking, threshold release)
   const handlePointerDown = (e: React.PointerEvent) => {
-    if (isAnimatingRef.current) return;
+    if (isAnimatingRef.current || total <= 1) return;
     dragStartX.current = e.clientX;
     hasDragged.current = false;
     isDraggingRef.current = true;
@@ -460,14 +472,13 @@ export function EventsSection({
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
-    if (!isDraggingRef.current) return;
+    if (!isDraggingRef.current || total <= 1) return;
     const deltaX = e.clientX - dragStartX.current;
     if (Math.abs(deltaX) > 6) {
       hasDragged.current = true;
       setIsReflectionVisible(false);
     }
     const step = panelWidth + panelGap;
-    // Normalized offset: dragging left (deltaX < 0) pushes progress positive (towards next)
     const progress = -deltaX / step;
     motionProgress.set(Math.max(-1.2, Math.min(1.2, progress)));
   };
@@ -479,8 +490,7 @@ export function EventsSection({
     const deltaX = e.clientX - dragStartX.current;
     const threshold = Math.min(80, panelWidth * 0.15);
 
-    if (deltaX < -threshold) {
-      // Dragged left -> advance to Next
+    if (deltaX < -threshold && total > 1) {
       isAnimatingRef.current = true;
       animate(motionProgress, 1, springConfig).then(() => {
         flushSync(() => {
@@ -490,8 +500,7 @@ export function EventsSection({
         isAnimatingRef.current = false;
         setTimeout(() => setIsReflectionVisible(true), 60);
       });
-    } else if (deltaX > threshold) {
-      // Dragged right -> return to Prev
+    } else if (deltaX > threshold && total > 1) {
       isAnimatingRef.current = true;
       animate(motionProgress, -1, springConfig).then(() => {
         flushSync(() => {
@@ -502,7 +511,6 @@ export function EventsSection({
         setTimeout(() => setIsReflectionVisible(true), 60);
       });
     } else {
-      // Snap back to current
       isAnimatingRef.current = true;
       animate(motionProgress, 0, snapSpringConfig).then(() => {
         isAnimatingRef.current = false;
@@ -521,8 +529,49 @@ export function EventsSection({
     });
   };
 
-  // 5 visible offsets for continuous 3D loop [-2, -1, 0, 1, 2]
-  const visibleOffsets = [-2, -1, 0, 1, 2];
+  // Adapt visible 3D offsets cleanly to total upcoming events count
+  const visibleOffsets = useMemo(() => {
+    if (total <= 1) return [0];
+    if (total < 5) return [-1, 0, 1];
+    return [-2, -1, 0, 1, 2];
+  }, [total]);
+
+  if (!isLoaded && total === 0) {
+    return (
+      <section
+        className={`w-full relative overflow-hidden select-none ${
+          isSolid
+            ? "bg-black text-white pt-28 sm:pt-36 lg:pt-40 pb-16 lg:pb-24"
+            : "py-16 lg:py-24 bg-white text-[#0a0a0a]"
+        } ${className || ""}`}
+      >
+        <Container className="max-w-[1440px]">
+          <div className="w-full h-[380px] md:h-[512px] rounded-2xl bg-neutral-900/10 animate-pulse" />
+        </Container>
+      </section>
+    );
+  }
+
+  if (total === 0 || !currentEvent) {
+    if (!isSolid) return null;
+    return (
+      <section className="w-full bg-black text-white pt-36 pb-20 text-center">
+        <Container className="max-w-3xl">
+          <h1 className="font-display font-recursive-sans font-bold text-3xl sm:text-5xl tracking-tight mb-4">
+            Events &amp; Conferences
+          </h1>
+          <p className="text-gray-400 text-base sm:text-lg">
+            New upcoming programs and church gatherings will be announced soon. Explore our recent
+            gatherings below.
+          </p>
+        </Container>
+      </section>
+    );
+  }
+
+  const currentHasVideo = Boolean(currentEvent.videoUrl && currentEvent.videoUrl.trim());
+  const currentFallbackImg =
+    currentEvent.posterImage || currentEvent.image || "/images/events/fod-2026-poster.webp";
 
   return (
     <section
@@ -535,7 +584,6 @@ export function EventsSection({
       data-node-id={isSolid ? "2086:1269" : "2110:11239"}
       data-name={isSolid ? "upcoming" : "events"}
     >
-      {/* Section Header (Homepage only, omitted on standalone Hero) */}
       {shouldShowHeader && (
         <Container className="max-w-[1440px] mb-8">
           <div className="flex items-center justify-between">
@@ -558,16 +606,16 @@ export function EventsSection({
         </Container>
       )}
 
-      {/* FULL-WINDOW WIDTH EVENT CAROUSEL (Bleeds to window edges) */}
       <div
         className={`w-full relative overflow-hidden ${isSolid ? "bg-black" : "bg-white"}`}
         data-node-id={isSolid ? "2111:11976" : "2111:11848"}
         data-name="event carousel"
       >
-        {/* Carousel Viewport with 3D Perspective */}
         <div
           className={`relative w-full ${
-            isSolid ? "h-[440px] md:h-[560px] lg:h-[760px]" : "h-[400px] md:h-[512px] lg:h-[720px]"
+            isSolid
+              ? "h-[440px] md:h-[560px] lg:h-[760px]"
+              : "h-[400px] md:h-[512px] lg:h-[720px]"
           } flex items-center justify-center overflow-hidden`}
           data-node-id={isSolid ? "2086:1270" : undefined}
           style={{
@@ -575,7 +623,7 @@ export function EventsSection({
             perspectiveOrigin: "50% 48%",
           }}
         >
-          {/* FLOOR REFLECTION (Only visible for the currently centered card in view) */}
+          {/* FLOOR REFLECTION (Video Montage or Fallback Poster Image) */}
           <div
             aria-hidden="true"
             className="absolute left-0 right-0 pointer-events-none"
@@ -606,7 +654,6 @@ export function EventsSection({
                 transform: "perspective(900px) rotateX(60deg)",
               }}
             >
-              {/* Subtle ground contact shadow */}
               <div
                 style={{
                   position: "absolute",
@@ -629,22 +676,33 @@ export function EventsSection({
                   opacity: 0.85,
                 }}
               >
-                <video
-                  key={`refl-${currentEvent.id}`}
-                  src={currentEvent.videoUrl}
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-full object-cover"
-                />
+                {currentHasVideo ? (
+                  <video
+                    key={`refl-vid-${currentEvent.id}`}
+                    src={currentEvent.videoUrl}
+                    poster={currentFallbackImg}
+                    autoPlay
+                    loop
+                    muted
+                    playsInline
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <img
+                    key={`refl-img-${currentEvent.id}`}
+                    src={currentFallbackImg}
+                    alt=""
+                    className="w-full h-full object-cover"
+                  />
+                )}
               </div>
             </div>
           </div>
 
-          {/* EXACT .panels-container WITH HARDWARE-ACCELERATED DRAG GESTURE */}
           <div
-            className="panels-container w-full h-full absolute inset-0 cursor-grab active:cursor-grabbing"
+            className={`panels-container w-full h-full absolute inset-0 ${
+              total > 1 ? "cursor-grab active:cursor-grabbing" : ""
+            }`}
             style={{
               position: "absolute",
               inset: 0,
@@ -658,13 +716,13 @@ export function EventsSection({
             onPointerCancel={handlePointerCancel}
           >
             {visibleOffsets.map((offset) => {
-              const slideIdx = ((currentIndex + offset) % total + total) % total;
-              const slide = slides[slideIdx] || EVENTS_DATA[0];
+              const slideIdx = ((safeIndex + offset) % total + total) % total;
+              const slide = slides[slideIdx];
               const isCenter = offset === 0;
 
               return (
                 <Panel
-                  key={`${slide.id}-${offset}`}
+                  key={`offset-${offset}-${slide.id}`}
                   offset={offset}
                   slide={slide}
                   isCenter={isCenter}
@@ -688,41 +746,53 @@ export function EventsSection({
             })}
           </div>
 
-          {/* Navigation Controls (Figma node I2111:11976;2115:12625 & I2111:11976;2115:12627) */}
-          <button
-            type="button"
-            onClick={handlePrev}
-            className={`absolute left-0 top-1/2 -translate-y-1/2 z-30 flex items-center gap-2 px-4 py-3 transition-all cursor-pointer group ${
-              isSolid
-                ? "text-[#f5f5f5] hover:text-white"
-                : "px-4 sm:px-5 py-3 rounded-full bg-white/95 hover:bg-white text-gray-900 border border-gray-200/90 shadow-xl backdrop-blur-md left-4 lg:left-10"
-            }`}
-            aria-label="Previous Event"
-          >
-            <ChevronLeft className={`size-5 sm:size-6 transition-transform duration-200 group-hover:-translate-x-1 ${isSolid ? "text-white" : ""}`} />
-            <span className="font-sans font-bold text-sm sm:text-base md:text-[18px] tracking-wide hidden sm:inline">
-              Previous
-            </span>
-          </button>
+          {/* Navigation Controls (Shown when 2+ upcoming events exist) */}
+          {total > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                className={`absolute left-0 top-1/2 -translate-y-1/2 z-30 flex items-center gap-2 px-4 py-3 transition-all cursor-pointer group ${
+                  isSolid
+                    ? "text-[#f5f5f5] hover:text-white"
+                    : "px-4 sm:px-5 py-3 rounded-full bg-white/95 hover:bg-white text-gray-900 border border-gray-200/90 shadow-xl backdrop-blur-md left-4 lg:left-10"
+                }`}
+                aria-label="Previous Event"
+              >
+                <ChevronLeft
+                  className={`size-5 sm:size-6 transition-transform duration-200 group-hover:-translate-x-1 ${
+                    isSolid ? "text-white" : ""
+                  }`}
+                />
+                <span className="font-sans font-bold text-sm sm:text-base md:text-[18px] tracking-wide hidden sm:inline">
+                  Previous
+                </span>
+              </button>
 
-          <button
-            type="button"
-            onClick={handleNext}
-            className={`absolute right-0 top-1/2 -translate-y-1/2 z-30 flex items-center gap-2 px-4 py-3 transition-all cursor-pointer group ${
-              isSolid
-                ? "text-[#f5f5f5] hover:text-white"
-                : "px-4 sm:px-5 py-3 rounded-full bg-white/95 hover:bg-white text-gray-900 border border-gray-200/90 shadow-xl backdrop-blur-md right-4 lg:right-10"
-            }`}
-            aria-label="Next Event"
-          >
-            <span className="font-sans font-bold text-sm sm:text-base md:text-[18px] tracking-wide hidden sm:inline">
-              Next
-            </span>
-            <ChevronRight className={`size-5 sm:size-6 transition-transform duration-200 group-hover:translate-x-1 ${isSolid ? "text-white" : ""}`} />
-          </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                className={`absolute right-0 top-1/2 -translate-y-1/2 z-30 flex items-center gap-2 px-4 py-3 transition-all cursor-pointer group ${
+                  isSolid
+                    ? "text-[#f5f5f5] hover:text-white"
+                    : "px-4 sm:px-5 py-3 rounded-full bg-white/95 hover:bg-white text-gray-900 border border-gray-200/90 shadow-xl backdrop-blur-md right-4 lg:right-10"
+                }`}
+                aria-label="Next Event"
+              >
+                <span className="font-sans font-bold text-sm sm:text-base md:text-[18px] tracking-wide hidden sm:inline">
+                  Next
+                </span>
+                <ChevronRight
+                  className={`size-5 sm:size-6 transition-transform duration-200 group-hover:translate-x-1 ${
+                    isSolid ? "text-white" : ""
+                  }`}
+                />
+              </button>
+            </>
+          )}
         </div>
 
-        {/* ACTIVE EVENT TITLE & DATE (Matching Figma Frame 16 node 2115:12622) */}
+        {/* ACTIVE EVENT TITLE & DATE */}
         <div
           className="w-full flex flex-col items-center justify-center text-center gap-1.5 sm:gap-2 pt-4 pb-2 px-4 transition-all duration-500 absolute bottom-0 sm:bottom-[20px] z-20 pointer-events-auto"
           data-node-id={isSolid ? "I2111:11976;2115:12622" : "2115:12622"}
@@ -733,7 +803,6 @@ export function EventsSection({
             className={`font-display font-recursive-sans font-semibold text-xl sm:text-2xl md:text-3xl lg:text-[36px] tracking-tight animate-fade-in ${
               isSolid ? "text-white" : "text-[#D61812]"
             }`}
-            data-node-id={isSolid ? "I2111:11976;2115:12623" : "2115:12623"}
           >
             {currentEvent.title}
           </h3>
@@ -743,7 +812,6 @@ export function EventsSection({
             className={`font-sans font-medium text-sm sm:text-base md:text-[18px] tracking-normal ${
               isSolid ? "text-[#e8e8e8]" : "text-[#444444]"
             }`}
-            data-node-id={isSolid ? "I2111:11976;2115:12624" : "2115:12624"}
           >
             {currentEvent.date}
           </p>

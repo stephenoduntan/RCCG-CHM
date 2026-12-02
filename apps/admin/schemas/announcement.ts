@@ -6,6 +6,13 @@ export const announcementType = defineType({
   type: "document",
   fields: [
     defineField({
+      name: "isPublished",
+      title: "Published Status (Visible on Website)",
+      type: "boolean",
+      initialValue: true,
+      description: "Toggle OFF to unpublish and hide this announcement from the public website without deleting it.",
+    }),
+    defineField({
       name: "title",
       title: "Announcement Title",
       type: "string",
@@ -52,6 +59,15 @@ export const announcementType = defineType({
     select: {
       title: "title",
       subtitle: "category",
+      isPublished: "isPublished",
+      isActive: "isActive",
+    },
+    prepare({ title, subtitle, isPublished, isActive }) {
+      const isLive = isPublished !== false && isActive !== false;
+      return {
+        title: `${!isLive ? "[Unpublished / Draft] " : ""}${title || "Untitled Announcement"}`,
+        subtitle: `${isLive ? "Published & Active" : "Draft / Inactive"} • ${subtitle || "general"}`,
+      };
     },
   },
 });

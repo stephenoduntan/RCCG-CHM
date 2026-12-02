@@ -6,6 +6,13 @@ export const galleryType = defineType({
   type: "document",
   fields: [
     defineField({
+      name: "isPublished",
+      title: "Published Status (Visible on Website)",
+      type: "boolean",
+      initialValue: true,
+      description: "Toggle OFF to unpublish and hide this photo from the public website without deleting it.",
+    }),
+    defineField({
       name: "title",
       title: "Photo Title",
       type: "string",

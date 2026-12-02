@@ -6,6 +6,13 @@ export const sermonType = defineType({
   type: "document",
   fields: [
     defineField({
+      name: "isPublished",
+      title: "Published Status (Visible on Website)",
+      type: "boolean",
+      initialValue: true,
+      description: "Toggle OFF to unpublish and hide this sermon from the public website without deleting it.",
+    }),
+    defineField({
       name: "title",
       title: "Sermon Title",
       type: "string",
@@ -101,6 +108,15 @@ export const sermonType = defineType({
       title: "title",
       subtitle: "speaker",
       media: "thumbnail",
+      isPublished: "isPublished",
+    },
+    prepare({ title, subtitle, media, isPublished }) {
+      const statusPrefix = isPublished === false ? "[Unpublished / Draft] " : "";
+      return {
+        title: `${statusPrefix}${title || "Untitled Sermon"}`,
+        subtitle: `${isPublished === false ? "Draft • " : "Published • "}${subtitle || "Pastor"}`,
+        media,
+      };
     },
   },
 });

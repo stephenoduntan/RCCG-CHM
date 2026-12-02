@@ -1,22 +1,82 @@
 import { client } from "./client";
 import {
   SERMONS_QUERY,
+  LATEST_SERMONS_QUERY,
   SERMON_BY_SLUG_QUERY,
+  RELATED_SERMONS_QUERY,
   EVENTS_QUERY,
+  UPCOMING_EVENTS_QUERY,
+  PAST_EVENTS_QUERY,
   EVENT_BY_SLUG_QUERY,
   BLOG_POSTS_QUERY,
   BLOG_POST_BY_SLUG_QUERY,
   GALLERY_QUERY,
   LEADERSHIP_QUERY,
+  GROUPS_QUERY,
   HOUSE_FELLOWSHIP_QUERY,
+  ANNOUNCEMENTS_QUERY,
   WATCH_ONLINE_QUERY,
 } from "./queries";
-import { Sermon, SERMONS_DATA, DEFAULT_SERMON } from "@/lib/sermons-data";
+import { Sermon, DEFAULT_SERMON } from "@/lib/sermons-data";
 import { EventItem, EventDetail, ALL_EVENTS, EVENTS_DETAILS } from "@/lib/events-data";
 import { BlogPost, ALL_BLOG_POSTS, FEATURED_ARTICLE } from "@/lib/blog-data";
 import { GalleryImage, GALLERY_IMAGES } from "@/lib/gallery-data";
-import { Leader, SENIOR_PASTORS, LEADERSHIP_TEAM } from "@/lib/leadership-data";
+import { Leader, LeadershipTier, SENIOR_PASTORS, LEADERSHIP_TEAM } from "@/lib/leadership-data";
 import { FellowshipCenter, HOUSE_FELLOWSHIP_CENTERS } from "@/lib/house-fellowship-data";
+
+export interface GroupItem {
+  id: string;
+  _sanityId?: string;
+  isPublished?: boolean;
+  name: string;
+  tagline: string;
+  watermark: [string, string];
+  description: string;
+  schedule: string;
+  image: string;
+  imageAlt: string;
+  isImageLeft: boolean;
+  link: string;
+  order?: number;
+}
+
+export interface AnnouncementItem {
+  id: string;
+  _sanityId?: string;
+  isPublished?: boolean;
+  title: string;
+  message: string;
+  category: "general" | "special" | "urgent";
+  link?: string;
+  isActive: boolean;
+  publishDate?: string;
+}
+
+/**
+ * Converts plain strings into a single Sanity Portable Text block array when saving via Admin Portal.
+ */
+export function plainTextToPortableText(text: string) {
+  if (!text || !text.trim()) return [];
+  const paragraphs = text
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  return paragraphs.map((para, idx) => ({
+    _type: "block",
+    _key: `block-${Date.now()}-${idx}`,
+    style: "normal",
+    markDefs: [],
+    children: [
+      {
+        _type: "span",
+        _key: `span-${Date.now()}-${idx}`,
+        text: para,
+        marks: [],
+      },
+    ],
+  }));
+}
 
 /**
  * Robust YouTube ID extractor.
@@ -27,20 +87,16 @@ export function extractYouTubeId(urlOrId?: string): string {
   if (!urlOrId) return "vBvP_h0k_X8";
   const str = urlOrId.trim();
 
-  // If already clean 11-char ID
   if (/^[a-zA-Z0-9_-]{11}$/.test(str)) {
     return str;
   }
 
-  // youtu.be/<id>
   const shortMatch = str.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
   if (shortMatch) return shortMatch[1];
 
-  // youtube.com/watch?v=<id>
   const queryMatch = str.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
   if (queryMatch) return queryMatch[1];
 
-  // youtube.com/embed/<id> or /v/<id> or /live/<id>
   const embedMatch = str.match(/youtube\.com\/(?:embed|v|live)\/([a-zA-Z0-9_-]{11})/);
   if (embedMatch) return embedMatch[1];
 
@@ -48,18 +104,21 @@ export function extractYouTubeId(urlOrId?: string): string {
 }
 
 /**
- * Converts Sanity rich text / portable text blocks or fallback strings to clean plain text.
+ * Converts Sanity rich text / portable text blocks or strings to plain text while preserving
+ * single and double line breaks (`\n` and `\n\n`).
  */
 export function blocksToPlainText(blocks: any): string {
   if (!blocks) return "";
-  if (typeof blocks === "string") return blocks;
+  if (typeof blocks === "string") return blocks.replace(/\r\n/g, "\n");
   if (!Array.isArray(blocks)) return "";
 
   return blocks
     .map((block) => {
       if (block._type === "block") {
         if (!block.children || !Array.isArray(block.children)) return "";
-        return block.children.map((c: any) => c.text || "").join("");
+        const prefix = block.listItem === "bullet" ? "• " : block.listItem === "number" ? "- " : "";
+        const content = block.children.map((c: any) => c.text || "").join("");
+        return content ? `${prefix}${content}` : "";
       }
       if (block._type === "quote") {
         const text = block.quote || block.text || "";
@@ -68,18 +127,20 @@ export function blocksToPlainText(blocks: any): string {
       }
       return "";
     })
-    .filter(Boolean)
+    .filter((line) => line.length > 0)
     .join("\n\n");
 }
 
 /**
- * Converts Sanity rich text / portable text blocks or strings to an array of paragraphs.
+ * Converts Sanity rich text / portable text blocks or strings into distinct paragraph strings,
+ * preserving internal single line breaks (`\n`) within each paragraph while splitting double newlines (`\n\n`).
  */
 export function blocksToParagraphs(blocks: any): string[] {
   if (!blocks) return [];
   if (typeof blocks === "string") {
     return blocks
-      .split(/\n+/)
+      .replace(/\r\n/g, "\n")
+      .split(/\n\s*\n/)
       .map((s) => s.trim())
       .filter(Boolean);
   }
@@ -88,12 +149,26 @@ export function blocksToParagraphs(blocks: any): string[] {
   const paragraphs: string[] = [];
   for (const block of blocks) {
     if (block._type === "block") {
-      const text = block.children?.map((c: any) => c.text || "").join("") || "";
-      if (text.trim()) paragraphs.push(text.trim());
+      const prefix = block.listItem === "bullet" ? "• " : "";
+      const rawText = (block.children?.map((c: any) => c.text || "").join("") || "").replace(
+        /\r\n/g,
+        "\n"
+      );
+      if (rawText.trim()) {
+        const subParas = rawText
+          .split(/\n\s*\n/)
+          .map((s: string) => s.trim())
+          .filter(Boolean);
+        subParas.forEach((sp: string, idx: number) => {
+          paragraphs.push(idx === 0 && prefix ? `${prefix}${sp}` : sp);
+        });
+      }
     } else if (block._type === "quote") {
       const text = block.quote || block.text || "";
       const ref = block.reference || block.attribution;
-      paragraphs.push(ref ? `“${text}” — ${ref}` : `“${text}”`);
+      if (text.trim()) {
+        paragraphs.push(ref ? `“${text.trim()}” — ${ref}` : `“${text.trim()}”`);
+      }
     }
   }
   return paragraphs;
@@ -103,9 +178,13 @@ export function blocksToParagraphs(blocks: any): string[] {
 export function mapSanitySermon(doc: any): Sermon {
   const slug = doc.slug?.current || doc._id;
   const youtubeId = extractYouTubeId(doc.youtubeId);
+  const descText = blocksToPlainText(doc.description) || "";
+  const descParas = blocksToParagraphs(doc.description);
 
   return {
     id: slug,
+    _sanityId: doc._id,
+    isPublished: doc.isPublished !== false,
     title: doc.title || "Untitled Sermon",
     speaker: doc.speaker || "Pastor Fred Odekhian",
     date: doc.date || "",
@@ -113,51 +192,102 @@ export function mapSanitySermon(doc: any): Sermon {
     duration: doc.duration || "1 hr",
     thumbnail: doc.thumbnail || "/images/sermons/sermon-hero-video.png",
     youtubeId,
-    description: blocksToPlainText(doc.description) || "",
-    supportingCopy: "Watch the full message and continue exploring sermons from Court of His Majesty below.",
+    description: descText,
+    descriptionParagraphs: descParas,
+    supportingCopy:
+      "Watch the full message and continue exploring sermons from Court of His Majesty below.",
     biblePassage: doc.biblePassage || "",
     keyPoints: Array.isArray(doc.keyPoints) && doc.keyPoints.length > 0 ? doc.keyPoints : undefined,
-    transcript: Array.isArray(doc.transcript) && doc.transcript.length > 0
-      ? doc.transcript.map((t: any) => ({
-          timestamp: t.timestamp || "00:00",
-          speaker: t.speaker || doc.speaker || "Speaker",
-          text: t.text || "",
-        }))
-      : undefined,
+    transcript:
+      Array.isArray(doc.transcript) && doc.transcript.length > 0
+        ? doc.transcript.map((t: any) => ({
+            timestamp: t.timestamp || "00:00",
+            speaker: t.speaker || doc.speaker || "Speaker",
+            text: t.text || "",
+          }))
+        : undefined,
   };
 }
 
 export async function fetchSanitySermons(): Promise<Sermon[]> {
   try {
-    const docs = await client.fetch(SERMONS_QUERY);
-    if (Array.isArray(docs) && docs.length > 0) {
+    const docs = await client.fetch(SERMONS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
       return docs.map(mapSanitySermon);
     }
   } catch (err) {
     console.error("[Sanity] Failed to fetch sermons:", err);
   }
-  return SERMONS_DATA;
+  return [];
+}
+
+export async function fetchSanityLatestSermons(): Promise<Sermon[]> {
+  try {
+    const docs = await client.fetch(LATEST_SERMONS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
+      return docs.slice(0, 5).map(mapSanitySermon);
+    }
+  } catch (err) {
+    console.error("[Sanity] Failed to fetch latest sermons:", err);
+  }
+  return [];
 }
 
 export async function fetchSanitySermonBySlug(slug: string): Promise<Sermon> {
   try {
-    const doc = await client.fetch(SERMON_BY_SLUG_QUERY, { slug });
+    const doc = await client.fetch(SERMON_BY_SLUG_QUERY, { slug }, { cache: "no-store" });
     if (doc) {
       return mapSanitySermon(doc);
     }
   } catch (err) {
     console.error(`[Sanity] Failed to fetch sermon ${slug}:`, err);
   }
-  const fallback = SERMONS_DATA.find((s) => s.id === slug);
-  return fallback || DEFAULT_SERMON;
+  return DEFAULT_SERMON;
+}
+
+export async function fetchSanityRelatedSermons(excludeSlug: string): Promise<Sermon[]> {
+  try {
+    const docs = await client.fetch(
+      RELATED_SERMONS_QUERY,
+      { slug: excludeSlug },
+      { cache: "no-store" }
+    );
+    if (Array.isArray(docs)) {
+      return docs.map(mapSanitySermon);
+    }
+  } catch (err) {
+    console.error(`[Sanity] Failed to fetch related sermons for ${excludeSlug}:`, err);
+  }
+  return [];
 }
 
 // ─── Events ──────────────────────────────────────────────────────────────────
+export function isEventConcluded(doc: {
+  isPast?: boolean;
+  startDate?: string;
+  startDateIso?: string;
+  endDate?: string;
+  endDateIso?: string;
+}): boolean {
+  if (doc.isPast === true) return true;
+  const effectiveDate = doc.endDate || doc.endDateIso || doc.startDate || doc.startDateIso;
+  if (!effectiveDate) return false;
+  const ts = new Date(effectiveDate).getTime();
+  if (isNaN(ts)) return false;
+  return ts < Date.now();
+}
+
 export function mapSanityEvent(doc: any): EventItem {
   const slug = doc.slug?.current || doc._id;
   const posterImg = doc.posterImage || doc.posterImageUrl || "/images/events/fod-2026-poster.webp";
-  const startDate = doc.startDate || doc.date || "2026-11-08T18:00:00Z";
-  
+  const startDate = doc.startDate || doc.date || "";
+  const endDate = doc.endDate || "";
+  const concluded = isEventConcluded({
+    isPast: doc.isPast,
+    startDate: doc.startDate,
+    endDate: doc.endDate,
+  });
+
   const themeWords = (doc.theme || "CHURCH ENCOUNTER").trim().split(/\s+/);
   const watermark: [string, string] = [
     themeWords[0] ? themeWords[0].toUpperCase() : "CHURCH",
@@ -166,18 +296,21 @@ export function mapSanityEvent(doc: any): EventItem {
 
   return {
     id: slug,
+    _sanityId: doc._id,
+    isPublished: doc.isPublished !== false,
     title: doc.title || "Untitled Event",
     theme: doc.theme || "",
     watermark,
     date: doc.date || "",
     startDateIso: startDate,
+    endDateIso: endDate,
     time: doc.time || "6:00 PM Daily",
     location: doc.venue || "Main Auditorium, RCCG Court of His Majesty",
     venue: doc.venue || "Main Auditorium, RCCG Court of His Majesty",
     posterImage: posterImg,
     image: posterImg,
     videoUrl: doc.videoUrl || "",
-    isPast: Boolean(doc.isPast),
+    isPast: concluded,
     isFeatured: Boolean(doc.isFeatured),
     featuredDisplayType: doc.featuredDisplayType || "text",
     featuredImage: doc.featuredImage || "",
@@ -192,9 +325,16 @@ export function mapSanityEventDetail(doc: any): EventDetail {
   const slug = doc.slug?.current || doc._id;
   const posterImg = doc.posterImage || doc.posterImageUrl || "/images/events/fod-2026-poster.webp";
   const descText = blocksToPlainText(doc.description) || doc.title || "";
+  const descParas = blocksToParagraphs(doc.description);
+  const concluded = isEventConcluded({
+    isPast: doc.isPast,
+    startDate: doc.startDate,
+    endDate: doc.endDate,
+  });
+
   return {
     slug,
-    status: doc.isPast ? "Past event" : "Upcoming event",
+    status: concluded ? "Past event" : "Upcoming event",
     title: doc.title || "Untitled Event",
     theme: doc.theme || "",
     date: doc.date || "",
@@ -205,25 +345,27 @@ export function mapSanityEventDetail(doc: any): EventDetail {
     addressLine1: "163 Ipaja Road, Abesan Estate Gate,",
     addressLine2: "Lagos, Nigeria",
     posterImage: posterImg,
+    videoUrl: doc.videoUrl || "",
     aboutTitle: "About the event",
     overviewParagraph1: descText,
     overviewParagraph2: `Date: ${doc.date} • Venue: ${doc.venue || "Church Auditorium"}`,
+    descriptionParagraphs: descParas.length > 0 ? descParas : [descText],
     inviteHeading: "Come with someone",
     inviteCopy: "Invite a friend or family member to join you.",
     calendarEvent: {
       title: `${doc.title}${doc.theme ? ` - ${doc.theme}` : ""}`,
       description: descText,
       location: doc.venue || "RCCG Court of His Majesty",
-      startDate: doc.startDate || doc.date || "2026-11-08T18:00:00",
-      endDate: doc.endDate || doc.startDate || doc.date || "2026-11-15T21:00:00",
+      startDate: doc.startDate || doc.date || "2026-12-07T18:00:00",
+      endDate: doc.endDate || doc.startDate || doc.date || "2026-12-12T21:00:00",
     },
   };
 }
 
 export async function fetchSanityEvents(): Promise<EventItem[]> {
   try {
-    const docs = await client.fetch(EVENTS_QUERY);
-    if (Array.isArray(docs) && docs.length > 0) {
+    const docs = await client.fetch(EVENTS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
       return docs.map(mapSanityEvent);
     }
   } catch (err) {
@@ -232,9 +374,33 @@ export async function fetchSanityEvents(): Promise<EventItem[]> {
   return ALL_EVENTS;
 }
 
+export async function fetchSanityUpcomingEvents(): Promise<EventItem[]> {
+  try {
+    const docs = await client.fetch(UPCOMING_EVENTS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
+      return docs.map(mapSanityEvent);
+    }
+  } catch (err) {
+    console.error("[Sanity] Failed to fetch upcoming events:", err);
+  }
+  return [];
+}
+
+export async function fetchSanityPastEvents(): Promise<EventItem[]> {
+  try {
+    const docs = await client.fetch(PAST_EVENTS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
+      return docs.slice(0, 7).map(mapSanityEvent);
+    }
+  } catch (err) {
+    console.error("[Sanity] Failed to fetch past events:", err);
+  }
+  return [];
+}
+
 export async function fetchSanityEventBySlug(slug: string): Promise<EventDetail> {
   try {
-    const doc = await client.fetch(EVENT_BY_SLUG_QUERY, { slug });
+    const doc = await client.fetch(EVENT_BY_SLUG_QUERY, { slug }, { cache: "no-store" });
     if (doc) {
       return mapSanityEventDetail(doc);
     }
@@ -248,7 +414,6 @@ export async function fetchSanityEventBySlug(slug: string): Promise<EventDetail>
 export function mapSanityBlog(doc: any): BlogPost {
   const slug = doc.slug?.current || doc._id;
 
-  // Robust PortableText to Sections mapper supporting headings, paragraphs, and quote callouts
   const sections: {
     id: string;
     heading: string;
@@ -285,7 +450,8 @@ export function mapSanityBlog(doc: any): BlogPost {
         }
       } else if (item._type === "quote") {
         const qText = item.quote || item.text || "";
-        const qRef = [item.reference, item.attribution].filter(Boolean).join(" • ") || "Scripture Reflection";
+        const qRef =
+          [item.reference, item.attribution].filter(Boolean).join(" • ") || "Scripture Reflection";
         if (!currentSection) {
           currentSection = {
             id: `sec-${idx}`,
@@ -305,12 +471,11 @@ export function mapSanityBlog(doc: any): BlogPost {
     }
   }
 
-  // Fallback if no explicit sections were generated
   if (sections.length === 0 && doc.excerpt) {
     sections.push({
       id: "sec-overview",
       heading: "Overview",
-      paragraphs: [doc.excerpt],
+      paragraphs: blocksToParagraphs(doc.excerpt),
     });
   }
 
@@ -333,7 +498,7 @@ export function mapSanityBlog(doc: any): BlogPost {
 
 export async function fetchSanityBlogs(): Promise<BlogPost[]> {
   try {
-    const docs = await client.fetch(BLOG_POSTS_QUERY);
+    const docs = await client.fetch(BLOG_POSTS_QUERY, {}, { cache: "no-store" });
     if (Array.isArray(docs) && docs.length > 0) {
       return docs.map(mapSanityBlog);
     }
@@ -345,7 +510,7 @@ export async function fetchSanityBlogs(): Promise<BlogPost[]> {
 
 export async function fetchSanityBlogBySlug(slug: string): Promise<BlogPost> {
   try {
-    const doc = await client.fetch(BLOG_POST_BY_SLUG_QUERY, { slug });
+    const doc = await client.fetch(BLOG_POST_BY_SLUG_QUERY, { slug }, { cache: "no-store" });
     if (doc) {
       return mapSanityBlog(doc);
     }
@@ -363,6 +528,7 @@ export function mapSanityGallery(doc: any): GalleryImage {
     title: doc.title || "Gallery Photo",
     caption: doc.caption || "",
     imageUrl: doc.imageUrl || "",
+    eventSlug: doc.eventSlug || "",
     eventName: doc.eventName || "",
     eventTag: doc.eventTag || "General",
     date: doc.date || "",
@@ -373,7 +539,7 @@ export function mapSanityGallery(doc: any): GalleryImage {
 
 export async function fetchSanityGallery(): Promise<GalleryImage[]> {
   try {
-    const docs = await client.fetch(GALLERY_QUERY);
+    const docs = await client.fetch(GALLERY_QUERY, {}, { cache: "no-store" });
     if (Array.isArray(docs) && docs.length > 0) {
       return docs.map(mapSanityGallery);
     }
@@ -384,31 +550,61 @@ export async function fetchSanityGallery(): Promise<GalleryImage[]> {
 }
 
 // ─── Leadership ──────────────────────────────────────────────────────────────
+export function normalizeLeaderCategory(rawCategory?: string, role?: string, order?: number): LeadershipTier {
+  if (
+    rawCategory === "provincial" ||
+    rawCategory === "parish" ||
+    rawCategory === "ministers" ||
+    rawCategory === "directors"
+  ) {
+    return rawCategory;
+  }
+
+  const r = (role || "").toLowerCase();
+  if (r.includes("province") || r.includes("picp") || r.includes("apicp") || order === 1) {
+    return "provincial";
+  }
+  if (rawCategory === "pastoral" || rawCategory === "senior") {
+    return "provincial";
+  }
+  if (rawCategory === "assistant" || rawCategory === "associate") {
+    return "parish";
+  }
+  if (r.includes("minister") && !r.includes("director") && !r.includes("pastor")) {
+    return "ministers";
+  }
+  if (
+    rawCategory === "ministry" ||
+    rawCategory === "director" ||
+    rawCategory === "executive" ||
+    rawCategory === "elders" ||
+    r.includes("director")
+  ) {
+    return "directors";
+  }
+  return "parish";
+}
+
 export function mapSanityLeader(doc: any): Leader {
   const slug = doc.slug?.current || doc._id;
-  let category: "senior" | "associate" | "director" | "elders" = "associate";
-  if (doc.category === "pastoral" || doc.category === "senior" || doc.order === 1) {
-    category = "senior";
-  } else if (doc.category === "assistant" || doc.category === "associate") {
-    category = "associate";
-  } else if (doc.category === "ministry" || doc.category === "director") {
-    category = "director";
-  } else if (doc.category === "executive" || doc.category === "elders") {
-    category = "elders";
-  }
+  const category = normalizeLeaderCategory(doc.category, doc.role, doc.order);
 
   const bioText = blocksToPlainText(doc.bio) || "";
   const bioParagraphs = blocksToParagraphs(doc.bio);
-  const fullBio = Array.isArray(doc.fullBio) && doc.fullBio.length > 0
-    ? doc.fullBio
-    : bioParagraphs.length > 0
-    ? bioParagraphs
-    : [
-        `${doc.name} serves faithfully at RCCG Court of His Majesty, advancing spiritual excellence and kingdom growth.`
-      ];
+  const fullBio =
+    Array.isArray(doc.fullBio) && doc.fullBio.length > 0
+      ? doc.fullBio
+      : bioParagraphs.length > 0
+      ? bioParagraphs
+      : [
+          `${doc.name} serves faithfully at RCCG Court of His Majesty, advancing spiritual excellence and kingdom growth.`,
+        ];
 
   return {
     id: slug,
+    _sanityId: doc._id,
+    isPublished: doc.isPublished !== false,
+    order: doc.order ?? 99,
     name: doc.name || "Church Leader",
     role: doc.role || "Pastoral Ministry",
     category,
@@ -416,23 +612,25 @@ export function mapSanityLeader(doc: any): Leader {
     shortBio: bioText || fullBio[0] || "",
     fullBio,
     scripture: doc.scripture || {
-      quote: "“And my speech and my preaching was not with enticing words of man's wisdom, but in demonstration of the Spirit and of power.”",
+      quote:
+        "“And my speech and my preaching was not with enticing words of man's wisdom, but in demonstration of the Spirit and of power.”",
       reference: "1 Corinthians 2:4",
     },
-    responsibilities: Array.isArray(doc.responsibilities) && doc.responsibilities.length > 0
-      ? doc.responsibilities
-      : [
-          `${doc.role} and spiritual direction`,
-          "Pulpit ministry and pastoral care",
-          "Mentorship and community discipleship",
-        ],
+    responsibilities:
+      Array.isArray(doc.responsibilities) && doc.responsibilities.length > 0
+        ? doc.responsibilities
+        : [
+            `${doc.role} and spiritual direction`,
+            "Pulpit ministry and pastoral care",
+            "Mentorship and community discipleship",
+          ],
     contactEmail: doc.contactEmail || "info@rccgchm.com",
   };
 }
 
 export async function fetchSanityLeadership(): Promise<Leader[]> {
   try {
-    const docs = await client.fetch(LEADERSHIP_QUERY);
+    const docs = await client.fetch(LEADERSHIP_QUERY, {}, { cache: "no-store" });
     if (Array.isArray(docs) && docs.length > 0) {
       return docs.map(mapSanityLeader);
     }
@@ -440,6 +638,74 @@ export async function fetchSanityLeadership(): Promise<Leader[]> {
     console.error("[Sanity] Failed to fetch leadership:", err);
   }
   return [SENIOR_PASTORS, ...LEADERSHIP_TEAM];
+}
+
+// ─── Groups & Fellowships ────────────────────────────────────────────────────
+export function mapSanityGroup(doc: any, idx: number = 0): GroupItem {
+  const slug = doc.slug?.current || doc._id;
+  const rawImg = doc.image || doc.imageUrl || "/images/groups/house fellowship.webp";
+  const normalizedImg = rawImg.startsWith("./") ? rawImg.slice(1) : rawImg;
+  const nameWords = (doc.name || "COMMUNITY GROUP").trim().split(/\s+/);
+
+  return {
+    id: slug,
+    _sanityId: doc._id,
+    isPublished: doc.isPublished !== false,
+    name: doc.name || "Community Group",
+    tagline: doc.tagline || "",
+    watermark: [
+      (doc.watermarkLine1 || nameWords[0] || "COMMUNITY").toUpperCase(),
+      (doc.watermarkLine2 || nameWords.slice(1).join(" ") || "FELLOWSHIP").toUpperCase(),
+    ],
+    description: doc.description || "",
+    schedule: doc.schedule || "Weekly Gatherings",
+    image: normalizedImg,
+    imageAlt: `${doc.name || "Group"} at RCCG Court of His Majesty`,
+    isImageLeft: typeof doc.isImageLeft === "boolean" ? doc.isImageLeft : idx % 2 === 1,
+    link: typeof doc.link === "string" ? doc.link.trim() : "",
+    order: doc.order ?? idx + 1,
+  };
+}
+
+export async function fetchSanityGroups(): Promise<GroupItem[]> {
+  try {
+    const docs = await client.fetch(GROUPS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
+      return docs.map((d, i) => mapSanityGroup(d, i));
+    }
+  } catch (err) {
+    console.error("[Sanity] Failed to fetch groups:", err);
+  }
+  return [];
+}
+
+// ─── Announcements & Alerts ──────────────────────────────────────────────────
+export function mapSanityAnnouncement(doc: any): AnnouncementItem {
+  const cat =
+    doc.category === "special" || doc.category === "urgent" ? doc.category : "general";
+  return {
+    id: doc._id,
+    _sanityId: doc._id,
+    isPublished: doc.isPublished !== false,
+    title: doc.title || "Church Announcement",
+    message: doc.message || "",
+    category: cat,
+    link: typeof doc.link === "string" ? doc.link.trim() : "",
+    isActive: doc.isActive !== false,
+    publishDate: doc.publishDate || (doc._createdAt ? doc._createdAt.slice(0, 10) : ""),
+  };
+}
+
+export async function fetchSanityAnnouncements(): Promise<AnnouncementItem[]> {
+  try {
+    const docs = await client.fetch(ANNOUNCEMENTS_QUERY, {}, { cache: "no-store" });
+    if (Array.isArray(docs)) {
+      return docs.map(mapSanityAnnouncement);
+    }
+  } catch (err) {
+    console.error("[Sanity] Failed to fetch announcements:", err);
+  }
+  return [];
 }
 
 // ─── House Fellowship ────────────────────────────────────────────────────────
@@ -467,7 +733,7 @@ export function mapSanityHouseFellowship(doc: any): FellowshipCenter {
 
 export async function fetchSanityHouseFellowship(): Promise<FellowshipCenter[]> {
   try {
-    const docs = await client.fetch(HOUSE_FELLOWSHIP_QUERY);
+    const docs = await client.fetch(HOUSE_FELLOWSHIP_QUERY, {}, { cache: "no-store" });
     if (Array.isArray(docs) && docs.length > 0) {
       return docs.map(mapSanityHouseFellowship);
     }
@@ -495,12 +761,13 @@ export const DEFAULT_WATCH_ONLINE: WatchOnlineSettings = {
   serviceName: "Sunday Celebration Service",
   speaker: "Pastor Fred Odekhian",
   scripturePassage: "1 Corinthians 2:4",
-  description: "Join us live online from anywhere in the world and experience transformative worship and the undiluted Word of God.",
+  description:
+    "Join us live online from anywhere in the world and experience transformative worship and the undiluted Word of God.",
 };
 
 export async function fetchSanityWatchOnline(): Promise<WatchOnlineSettings> {
   try {
-    const doc = await client.fetch(WATCH_ONLINE_QUERY);
+    const doc = await client.fetch(WATCH_ONLINE_QUERY, {}, { cache: "no-store" });
     if (doc) {
       return {
         title: doc.title || DEFAULT_WATCH_ONLINE.title,

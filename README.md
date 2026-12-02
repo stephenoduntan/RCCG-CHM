@@ -347,27 +347,40 @@ npm run dev:admin
 
 ## Environment Variables
 
-### 1. Web App (`apps/web/.env.local`)
+### 1. Web App (`apps/web/.env.local` & Netlify Site Environment Variables)
+
+> **Security Note:** Keep `SANITY_API_WRITE_TOKEN`, `REVALIDATE_SECRET`, `PAYSTACK_SECRET_KEY`, and all `PAYSTACK_SUBACCOUNT_*` variables strictly server-side. **Never** prefix them with `NEXT_PUBLIC_`.
 
 ```env
 # Sanity CMS Project Configuration
-NEXT_PUBLIC_SANITY_PROJECT_ID=d3m2i6v1
+NEXT_PUBLIC_SANITY_PROJECT_ID=your_sanity_project_id
 NEXT_PUBLIC_SANITY_DATASET=production
 NEXT_PUBLIC_SANITY_API_VERSION=2024-01-01
 
-# Optional Read/Write Token (for on-demand revalidation)
-SANITY_API_READ_TOKEN=your_sanity_read_token
+# Server-Only Write Token (Admin Server Actions, Webhooks & Form Submissions)
+SANITY_API_WRITE_TOKEN=your_sanity_write_token
+
+# Optional On-Demand Revalidation Secret (/api/revalidate)
+REVALIDATE_SECRET=your_random_revalidate_secret
 
 # Canonical URL
-NEXT_PUBLIC_SITE_URL=https://rccgchm.org
+NEXT_PUBLIC_SITE_URL=https://rccgchm.com
+
+# Paystack Online Giving & Category Subaccount Routing (Strictly Server-Only)
+PAYSTACK_SECRET_KEY=sk_live_or_test_your_paystack_secret_key
+PAYSTACK_SUBACCOUNT_OFFERING=ACCT_offering_subaccount_code
+PAYSTACK_SUBACCOUNT_TITHE=ACCT_tithe_subaccount_code
+PAYSTACK_SUBACCOUNT_PROJECT=ACCT_special_project_subaccount_code
 ```
 
 ### 2. Admin Portal (`apps/admin/.env`)
 
 ```env
 # Studio Project Configuration
-SANITY_STUDIO_PROJECT_ID=d3m2i6v1
+SANITY_STUDIO_PROJECT_ID=your_sanity_project_id
 SANITY_STUDIO_DATASET=production
+# Optional: URL of the public site for Studio on-demand revalidation webhooks
+SANITY_STUDIO_SITE_URL=https://rccgchm.com
 ```
 
 ---

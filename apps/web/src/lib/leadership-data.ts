@@ -1,8 +1,12 @@
+export type LeadershipTier = "provincial" | "parish" | "ministers" | "directors";
+
 export interface Leader {
   id: string;
+  _sanityId?: string;
+  isPublished?: boolean;
   name: string;
   role: string;
-  category: "senior" | "associate" | "director" | "elders";
+  category: LeadershipTier;
   //badge: string;
   image: string;
   shortBio: string;
@@ -13,13 +17,14 @@ export interface Leader {
   };
   responsibilities: string[];
   contactEmail?: string;
+  order?: number;
 }
 
 export const SENIOR_PASTORS: Leader = {
   id: "pastor-fred-odekhian",
   name: "Pastor & Pastor (Mrs.) Fred Odekhian",
   role: "Pastor-in-Charge of Province (PICP) & Parish Pastor",
-  category: "senior",
+  category: "provincial",
   //badge: "Senior Pastoral Leadership",
   image: "/images/sermons/sermon-hero-video.png",
   shortBio:
@@ -48,7 +53,7 @@ export const LEADERSHIP_TEAM: Leader[] = [
     id: "pastor-caleb-okedere",
     name: "Pastor & Pastor (Mrs.) Caleb Okedere",
     role: "National Secretary RCCG & Assistant Pastor (Admin)",
-    category: "associate",
+    category: "provincial",
     //badge: "Executive Pastoral Team",
     image: "/images/explore/teachings.webp",
     shortBio:
@@ -73,7 +78,7 @@ export const LEADERSHIP_TEAM: Leader[] = [
     id: "pastor-david-adeyemi",
     name: "Pastor David Adeyemi",
     role: "Associate Pastor, Discipleship & Evangelism",
-    category: "associate",
+    category: "parish",
     //badge: "Associate Pastor",
     image: "/images/explore/community.webp",
     shortBio:
@@ -97,7 +102,7 @@ export const LEADERSHIP_TEAM: Leader[] = [
     id: "pastor-grace-oladipo",
     name: "Pastor (Mrs.) Grace Oladipo",
     role: "Associate Pastor, Women & Family Ministries",
-    category: "associate",
+    category: "parish",
     //badge: "Associate Pastor",
     image: "/images/explore/ministries.webp",
     shortBio:
@@ -121,7 +126,7 @@ export const LEADERSHIP_TEAM: Leader[] = [
     id: "pastor-emmanuel-ogundele",
     name: "Pastor Emmanuel Ogundele",
     role: "Youth & Young Adults Pastor (Youth Ignite)",
-    category: "director",
+    category: "parish",
     //badge: "NextGen & Youth Director",
     image: "/images/explore/get-involved.webp",
     shortBio:
@@ -145,7 +150,7 @@ export const LEADERSHIP_TEAM: Leader[] = [
     id: "minister-michael-adeleke",
     name: "Minister Michael Adeleke",
     role: "Director of Music & Creative Arts",
-    category: "director",
+    category: "directors",
     //badge: "Music & Media Director",
     image: "/images/blog/church-family.png",
     shortBio:
@@ -192,11 +197,10 @@ export const LEADERSHIP_TEAM: Leader[] = [
 ];
 
 export const LEADERSHIP_CATEGORIES = [
-  { id: "all", label: "All Leaders" },
-  { id: "senior", label: "Senior Pastors" },
-  { id: "associate", label: "Associate Pastors" },
-  { id: "director", label: "Ministry Directors" },
-  // { id: "elders", label: "Elders' Council" },
+  { id: "provincial", label: "Provincial Leaders", showBioCta: true },
+  { id: "parish", label: "Parish Leaders", showBioCta: true },
+  { id: "ministers", label: "Board of Ministers", showBioCta: false },
+  { id: "directors", label: "Ministry Directors", showBioCta: false },
 ] as const;
 
 export const LEADERSHIP_VALUES = [

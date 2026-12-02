@@ -5,27 +5,30 @@ import Image from "next/image";
 import Link from "next/link";
 import { Play, Calendar, User, Search, RotateCcw } from "lucide-react";
 import { Container } from "@/components/layout/Container";
-import { SERMONS_DATA } from "@/lib/sermons-data";
 import { useManagedSermons } from "@/lib/content-store";
 
 export default function SermonsPage() {
-  const [sermons] = useManagedSermons();
+  const [sermons, , isLoaded] = useManagedSermons();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [sortBy, setSortBy] = useState<"newest" | "oldest" | "title">("newest");
 
+  const publishedSermons = useMemo(() => {
+    return sermons.filter((s) => s.isPublished !== false);
+  }, [sermons]);
+
   // Derive unique categories from managed sermons
   const categories = useMemo(() => {
     const set = new Set<string>();
-    sermons.forEach((s) => {
+    publishedSermons.forEach((s) => {
       if (s.series) set.add(s.series);
     });
     return Array.from(set);
-  }, [sermons]);
+  }, [publishedSermons]);
 
   // Filter and sort sermons in real-time
   const filteredSermons = useMemo(() => {
-    return sermons.filter((sermon) => {
+    return publishedSermons.filter((sermon) => {
       const query = searchQuery.trim().toLowerCase();
       const matchesSearch =
         !query ||
@@ -52,7 +55,7 @@ export default function SermonsPage() {
       }
       return 0;
     });
-  }, [searchQuery, selectedCategory, sortBy]);
+  }, [publishedSermons, searchQuery, selectedCategory, sortBy]);
 
   const handleReset = () => {
     setSearchQuery("");
@@ -263,7 +266,23 @@ export default function SermonsPage() {
             )}
           </div>
 
-          {filteredSermons.length > 0 ? (
+          {!isLoaded && sermons.length === 0 ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-[24px]">
+              {[0, 1, 2].map((idx) => (
+                <div
+                  key={idx}
+                  className="border border-[#d0d2d6] rounded-[16px] overflow-hidden bg-white h-[430px] animate-pulse"
+                >
+                  <div className="w-full h-[260px] bg-gray-200" />
+                  <div className="p-6 space-y-3">
+                    <div className="h-3 w-28 bg-gray-200 rounded" />
+                    <div className="h-6 w-3/4 bg-gray-200 rounded" />
+                    <div className="h-4 w-1/2 bg-gray-200 rounded" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : filteredSermons.length > 0 ? (
             <div
               className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-[24px]"
               data-node-id="2086:1130"

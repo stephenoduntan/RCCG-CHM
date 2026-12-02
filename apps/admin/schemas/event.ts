@@ -6,6 +6,13 @@ export const eventType = defineType({
   type: "document",
   fields: [
     defineField({
+      name: "isPublished",
+      title: "Published Status (Visible on Website)",
+      type: "boolean",
+      initialValue: true,
+      description: "Toggle OFF to unpublish and hide this event from the public website without deleting it.",
+    }),
+    defineField({
       name: "title",
       title: "Event Title",
       type: "string",
@@ -181,12 +188,15 @@ export const eventType = defineType({
       subtitle: "theme",
       media: "posterImage",
       isFeatured: "isFeatured",
+      isPublished: "isPublished",
     },
     prepare(selection) {
-      const { title, subtitle, media, isFeatured } = selection;
+      const { title, subtitle, media, isFeatured, isPublished } = selection;
+      const draftPrefix = isPublished === false ? "[Unpublished / Draft] " : "";
+      const featuredPrefix = isFeatured ? "★ [FEATURED] " : "";
       return {
-        title: isFeatured ? `★ [FEATURED] ${title}` : title,
-        subtitle: subtitle || "Event",
+        title: `${draftPrefix}${featuredPrefix}${title || "Untitled Event"}`,
+        subtitle: `${isPublished === false ? "Draft • " : "Published • "}${subtitle || "Event"}`,
         media,
       };
     },

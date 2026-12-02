@@ -1,6 +1,9 @@
 import { Metadata } from "next";
 import { DEFAULT_SERMON } from "@/lib/sermons-data";
+import { fetchSanityLatestSermons, fetchSanityRelatedSermons } from "@/lib/sanity/fetcher";
 import { SermonWatchDetailView } from "@/components/sermons/SermonWatchDetailView";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: `${DEFAULT_SERMON.title} | RCCG Court of His Majesty`,
@@ -19,7 +22,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function SermonDetailsPage() {
-  return <SermonWatchDetailView sermon={DEFAULT_SERMON} />;
-}
+export default async function SermonDetailsPage() {
+  const latest = await fetchSanityLatestSermons();
+  const activeSermon = latest[0] || DEFAULT_SERMON;
+  const related = latest[0] ? await fetchSanityRelatedSermons(latest[0].id) : [];
 
+  return <SermonWatchDetailView sermon={activeSermon} relatedSermons={related} />;
+}
