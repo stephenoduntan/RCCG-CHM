@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CheckCircle2, XCircle, ArrowLeft, Heart } from "lucide-react";
 import { Container } from "@/components/layout/Container";
-import { recordVerifiedDonationToSanity } from "@/lib/paystack";
+import { getPaystackSecretKey, recordVerifiedDonationToSanity } from "@/lib/paystack";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +26,7 @@ export default async function GivingVerifyPage({ searchParams }: VerifyPageProps
   } | null = null;
 
   if (reference) {
-    const secretKey = process.env.PAYSTACK_SECRET_KEY;
+    const secretKey = getPaystackSecretKey();
     if (!secretKey) {
       errorMessage = "Server verification key is not configured.";
     } else {

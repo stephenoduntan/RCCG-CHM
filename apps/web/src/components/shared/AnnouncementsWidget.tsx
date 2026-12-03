@@ -220,7 +220,7 @@ export function AnnouncementsWidget() {
                         <div className="mt-4 pt-3 border-t border-black/5">
                           <a
                             href={item.link}
-                            target={isInternal ? undefined : "_blank"}
+                            // target={isInternal ? undefined : "_blank"}
                             rel={isInternal ? undefined : "noopener noreferrer"}
                             onClick={isInternal ? () => setIsOpen(false) : undefined}
                             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-[#180c62] hover:text-[#d61812] transition-colors"

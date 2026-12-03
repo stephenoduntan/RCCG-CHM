@@ -1,4 +1,5 @@
 import { createClient } from "next-sanity";
+import { getServerEnv } from "@/lib/server-env";
 
 if (typeof window !== "undefined") {
   throw new Error("apps/web/src/lib/sanity/server.ts cannot be imported in browser code.");
@@ -32,7 +33,7 @@ export const serverReadClient = createClient({
  * Never exposed to client components.
  */
 export function getSanityWriteClient() {
-  const token = process.env.SANITY_API_WRITE_TOKEN;
+  const token = getServerEnv("SANITY_API_WRITE_TOKEN");
   if (!token) {
     throw new Error(
       "SANITY_API_WRITE_TOKEN is not configured on the server. Add it to your environment variables."

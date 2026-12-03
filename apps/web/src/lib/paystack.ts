@@ -1,7 +1,12 @@
 import { getSanityWriteClient } from "@/lib/sanity/server";
+import { getServerEnv } from "@/lib/server-env";
 
 if (typeof window !== "undefined") {
   throw new Error("apps/web/src/lib/paystack.ts is strictly server-only.");
+}
+
+export function getPaystackSecretKey(): string | undefined {
+  return getServerEnv("PAYSTACK_SECRET_KEY");
 }
 
 export const SUPPORTED_GIVING_CURRENCIES = ["NGN", "USD", "GBP", "EUR", "CAD"] as const;
@@ -31,7 +36,7 @@ export function resolvePaystackSubaccount(rawCategory: string): {
 
   // 1. Offering, Tithes, Thanksgiving -> PAYSTACK_SUBACCOUNT_OFFERING
   if (normalized === "offering" || normalized === "tithe" || normalized === "tithes" || normalized === "thanksgiving") {
-    const code = process.env.PAYSTACK_SUBACCOUNT_OFFERING;
+    const code = getServerEnv("PAYSTACK_SUBACCOUNT_OFFERING");
     const normalizedCategory =
       normalized === "offering"
         ? "Offering"
@@ -46,7 +51,7 @@ export function resolvePaystackSubaccount(rawCategory: string): {
 
   // 2. Welfare & Benevolence -> PAYSTACK_SUBACCOUNT_WELFARE
   if (normalized === "welfare" || normalized === "welfare & benevolence") {
-    const code = process.env.PAYSTACK_SUBACCOUNT_WELFARE;
+    const code = getServerEnv("PAYSTACK_SUBACCOUNT_WELFARE");
     return {
       normalizedCategory: "Welfare & Benevolence",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
@@ -61,7 +66,7 @@ export function resolvePaystackSubaccount(rawCategory: string): {
     normalized === "next level cathedral project" ||
     normalized === "special project (next level cathedral)"
   ) {
-    const code = process.env.PAYSTACK_SUBACCOUNT_PROJECT;
+    const code = getServerEnv("PAYSTACK_SUBACCOUNT_PROJECT");
     return {
       normalizedCategory: "Special Project (Next Level Cathedral)",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
@@ -74,7 +79,7 @@ export function resolvePaystackSubaccount(rawCategory: string): {
     normalized === "good women fellowship" ||
     normalized === "good women's fellowship"
   ) {
-    const code = process.env.PAYSTACK_SUBACCOUNT_WOMEN;
+    const code = getServerEnv("PAYSTACK_SUBACCOUNT_WOMEN");
     return {
       normalizedCategory: "Good Women Fellowship",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
@@ -87,7 +92,7 @@ export function resolvePaystackSubaccount(rawCategory: string): {
     normalized === "men's fellowship" ||
     normalized === "mens fellowship"
   ) {
-    const code = process.env.PAYSTACK_SUBACCOUNT_MEN;
+    const code = getServerEnv("PAYSTACK_SUBACCOUNT_MEN");
     return {
       normalizedCategory: "Men's Fellowship",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
@@ -96,7 +101,7 @@ export function resolvePaystackSubaccount(rawCategory: string): {
 
   // 6. Destiny Conference -> PAYSTACK_SUBACCOUNT_CONFERENCE
   if (normalized === "conference" || normalized === "destiny conference") {
-    const code = process.env.PAYSTACK_SUBACCOUNT_CONFERENCE;
+    const code = getServerEnv("PAYSTACK_SUBACCOUNT_CONFERENCE");
     return {
       normalizedCategory: "Destiny Conference",
       subaccount: isValidSubaccountCode(code) ? code.trim() : undefined,
@@ -135,7 +140,7 @@ export async function recordVerifiedDonationToSanity(
     return { alreadyExists: false, skippedReason: "Missing transaction reference" };
   }
 
-  if (!process.env.SANITY_API_WRITE_TOKEN) {
+  if (!getServerEnv("SANITY_API_WRITE_TOKEN")) {
     console.warn("[Paystack] SANITY_API_WRITE_TOKEN missing; skipping donation log.");
     return { alreadyExists: false, skippedReason: "Missing SANITY_API_WRITE_TOKEN" };
   }

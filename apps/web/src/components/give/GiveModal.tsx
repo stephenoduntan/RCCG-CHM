@@ -168,11 +168,13 @@ export function GiveModal({
         }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
       if (!response.ok || !data?.success || !data?.authorization_url) {
-        throw new Error(
+        setErrorMessage(
           data?.error || "Unable to connect to Paystack checkout. Please try again."
         );
+        setIsInitializing(false);
+        return;
       }
 
       // Redirect donor to Paystack hosted checkout

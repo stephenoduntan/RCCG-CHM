@@ -1,13 +1,13 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
-import { recordVerifiedDonationToSanity } from "@/lib/paystack";
+import { getPaystackSecretKey, recordVerifiedDonationToSanity } from "@/lib/paystack";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   try {
-    const secretKey = process.env.PAYSTACK_SECRET_KEY;
+    const secretKey = getPaystackSecretKey();
     if (!secretKey) {
       return NextResponse.json(
         { success: false, error: "Paystack secret not configured" },

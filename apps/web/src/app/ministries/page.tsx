@@ -42,7 +42,7 @@ const departments = [
     name: "Choir",
     icon: "/images/departments/fluent-music-note.svg",
     description:
-      "Choir leads the congregation in worship through music, preparing hearts to receive God’s Word and celebrate His presence.",
+      "The Voice of His Majesty (VOHM) Choir leads the congregation in worship through music, preparing hearts to receive God’s Word and celebrate His presence.",
   },
   {
     name: "Hospital Ministry",

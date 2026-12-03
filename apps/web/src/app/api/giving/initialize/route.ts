@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  getPaystackSecretKey,
   resolvePaystackSubaccount,
   sanitizeDonorText,
   SUPPORTED_GIVING_CURRENCIES,
 } from "@/lib/paystack";
+import { isHostedDeployment } from "@/lib/server-env";
 
 export const dynamic = "force-dynamic";
 
@@ -60,14 +62,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const secretKey = process.env.PAYSTACK_SECRET_KEY;
+    const secretKey = getPaystackSecretKey();
     if (!secretKey) {
+      const hosted = isHostedDeployment();
+      console.error("[/api/giving/initialize] PAYSTACK_SECRET_KEY is missing. Hosted:", hosted);
       return NextResponse.json(
         {
           success: false,
-          error: "Online giving payment gateway is not configured on the server.",
+          error: hosted
+            ? "Online giving is awaiting Paystack configuration in Netlify Environment Variables (PAYSTACK_SECRET_KEY and PAYSTACK_SUBACCOUNT_*), followed by a redeploy."
+            : "Online giving payment gateway is not configured locally. Add PAYSTACK_SECRET_KEY to apps/web/.env.local.",
         },
-        { status: 500 }
+        { status: 503 }
       );
     }
 
