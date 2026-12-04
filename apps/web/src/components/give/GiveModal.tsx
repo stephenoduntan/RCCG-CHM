@@ -1,8 +1,80 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import Image from "next/image";
-import { Check, Copy, Heart, Building2, Gift, Globe, X, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import {
+  Check,
+  Copy,
+  Heart,
+  Building2,
+  Gift,
+  Globe,
+  X,
+  Loader2,
+  AlertTriangle,
+  ShieldCheck,
+} from "lucide-react";
+
+declare global {
+  interface Window {
+    PaystackPop?: any;
+  }
+}
+
+let paystackScriptPromise: Promise<any> | null = null;
+
+function loadPaystackInlineScript(): Promise<any> {
+  if (typeof window === "undefined") {
+    return Promise.reject(new Error("Paystack checkout requires a browser environment."));
+  }
+  if (window.PaystackPop) {
+    return Promise.resolve(window.PaystackPop);
+  }
+  if (paystackScriptPromise) {
+    return paystackScriptPromise;
+  }
+
+  paystackScriptPromise = new Promise((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>(
+      'script[src="https://js.paystack.co/v2/inline.js"]'
+    );
+    if (existing) {
+      existing.addEventListener("load", () => {
+        if (window.PaystackPop) resolve(window.PaystackPop);
+        else {
+          paystackScriptPromise = null;
+          reject(new Error("Paystack checkout failed to initialize."));
+        }
+      });
+      existing.addEventListener("error", () => {
+        paystackScriptPromise = null;
+        reject(new Error("Unable to load Paystack checkout script."));
+      });
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://js.paystack.co/v2/inline.js";
+    script.async = true;
+    script.onload = () => {
+      if (window.PaystackPop) {
+        resolve(window.PaystackPop);
+      } else {
+        paystackScriptPromise = null;
+        reject(new Error("Paystack checkout failed to initialize."));
+      }
+    };
+    script.onerror = () => {
+      paystackScriptPromise = null;
+      reject(new Error("Unable to load Paystack checkout script."));
+    };
+    document.head.appendChild(script);
+  });
+
+  return paystackScriptPromise;
+}
 
 export interface BankAccount {
   category: string;
@@ -70,6 +142,7 @@ export function GiveModal({
   defaultTab = "online",
   defaultGivingType = "",
 }: GiveModalProps) {
+  const router = useRouter();
   const [modalTab, setModalTab] = useState<"online" | "bank">(defaultTab);
   const [amount, setAmount] = useState("");
   const [currency, setCurrency] = useState("NGN");
@@ -82,6 +155,16 @@ export function GiveModal({
   const [isInitializing, setIsInitializing] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [copiedAccount, setCopiedAccount] = useState<string | null>(null);
+  const [isPaystackCheckoutOpen, setIsPaystackCheckoutOpen] = useState(false);
+  const [showClosePaymentPrompt, setShowClosePaymentPrompt] = useState(false);
+  const [promptMode, setPromptMode] = useState<"confirm-close" | "cancelled-inside">("confirm-close");
+
+  const paystackPopupRef = useRef<any>(null);
+  const activeTxIdRef = useRef<string | null>(null);
+  const activeAccessCodeRef = useRef<string>("");
+  const activeReferenceRef = useRef<string>("");
+  const confirmedCancelRef = useRef(false);
+  const paymentCompletedRef = useRef(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -94,10 +177,21 @@ export function GiveModal({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        if (showClosePaymentPrompt) {
+          if (promptMode === "confirm-close") {
+            setShowClosePaymentPrompt(false);
+          }
+          return;
+        }
+        if (isPaystackCheckoutOpen) {
+          setPromptMode("confirm-close");
+          setShowClosePaymentPrompt(true);
+          return;
+        }
         handleClose();
       }
     };
-    if (isOpen) {
+    if (isOpen || isPaystackCheckoutOpen || showClosePaymentPrompt) {
       document.body.style.overflow = "hidden";
       window.addEventListener("keydown", handleKeyDown);
     } else {
@@ -107,14 +201,102 @@ export function GiveModal({
       document.body.style.overflow = "unset";
       window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [isOpen]);
+  }, [isOpen, isPaystackCheckoutOpen, showClosePaymentPrompt, promptMode]);
 
   const handleClose = () => {
+    if (isPaystackCheckoutOpen || showClosePaymentPrompt) {
+      setPromptMode("confirm-close");
+      setShowClosePaymentPrompt(true);
+      return;
+    }
     onClose();
     setTimeout(() => {
       setIsSubmitted(false);
       setErrorMessage("");
     }, 200);
+  };
+
+  const launchPaystackModal = async (accessCode: string, reference: string) => {
+    const PaystackPop = await loadPaystackInlineScript();
+
+    activeAccessCodeRef.current = accessCode;
+    activeReferenceRef.current = reference;
+    confirmedCancelRef.current = false;
+    paymentCompletedRef.current = false;
+
+    setIsPaystackCheckoutOpen(true);
+    setShowClosePaymentPrompt(false);
+
+    const popup = new PaystackPop();
+    paystackPopupRef.current = popup;
+
+    const tx = popup.resumeTransaction(accessCode, {
+      onLoad: () => {
+        setIsInitializing(false);
+      },
+      onSuccess: (transaction: any) => {
+        paymentCompletedRef.current = true;
+        setIsPaystackCheckoutOpen(false);
+        setShowClosePaymentPrompt(false);
+        setIsInitializing(false);
+        const ref = transaction?.reference || reference;
+        onClose();
+        router.push(`/giving/verify?reference=${encodeURIComponent(ref)}`);
+      },
+      onCancel: () => {
+        setIsInitializing(false);
+        if (!confirmedCancelRef.current && !paymentCompletedRef.current) {
+          setIsPaystackCheckoutOpen(false);
+          setPromptMode("cancelled-inside");
+          setShowClosePaymentPrompt(true);
+        }
+      },
+      onError: (err: any) => {
+        setIsPaystackCheckoutOpen(false);
+        setShowClosePaymentPrompt(false);
+        setIsInitializing(false);
+        setErrorMessage(
+          err?.message || "Unable to open Paystack payment window. Please try again."
+        );
+      },
+    });
+
+    activeTxIdRef.current = tx?.id || null;
+  };
+
+  const handleContinuePayment = async () => {
+    if (promptMode === "confirm-close") {
+      setShowClosePaymentPrompt(false);
+      return;
+    }
+    setShowClosePaymentPrompt(false);
+    const code = activeAccessCodeRef.current;
+    const ref = activeReferenceRef.current;
+    if (code) {
+      setIsInitializing(true);
+      try {
+        await launchPaystackModal(code, ref);
+      } catch (err: any) {
+        setIsInitializing(false);
+        setErrorMessage(
+          err?.message || "Unable to reopen Paystack payment window. Please try again."
+        );
+      }
+    }
+  };
+
+  const handleConfirmClosePayment = () => {
+    confirmedCancelRef.current = true;
+    try {
+      if (paystackPopupRef.current && typeof paystackPopupRef.current.cancelTransaction === "function") {
+        paystackPopupRef.current.cancelTransaction(activeTxIdRef.current);
+      }
+    } catch {
+      // Ignore cleanup errors if Paystack iframe already closed
+    }
+    setShowClosePaymentPrompt(false);
+    setIsPaystackCheckoutOpen(false);
+    setIsInitializing(false);
   };
 
   const copyToClipboard = (accountNum: string) => {
@@ -169,7 +351,7 @@ export function GiveModal({
       });
 
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.success || !data?.authorization_url) {
+      if (!response.ok || !data?.success || !data?.access_code) {
         setErrorMessage(
           data?.error || "Unable to connect to Paystack checkout. Please try again."
         );
@@ -177,8 +359,8 @@ export function GiveModal({
         return;
       }
 
-      // Redirect donor to Paystack hosted checkout
-      window.location.href = data.authorization_url;
+      // Launch Paystack Inline V2 checkout modal overlay
+      await launchPaystackModal(data.access_code, data.reference || "");
     } catch (err: any) {
       setErrorMessage(
         err?.message || "Payment initialization failed. Please try again."
@@ -187,15 +369,20 @@ export function GiveModal({
     }
   };
 
-  if (!isOpen) return null;
+  if (!isOpen && !isPaystackCheckoutOpen && !showClosePaymentPrompt) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-hidden"
-      onClick={handleClose}
-      role="dialog"
-      aria-modal="true"
-    >
+    <>
+      <div
+        className={
+          isPaystackCheckoutOpen || showClosePaymentPrompt
+            ? "hidden"
+            : "fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200 overflow-hidden"
+        }
+        onClick={handleClose}
+        role="dialog"
+        aria-modal="true"
+      >
       <div
         className="bg-white rounded-[20px] max-w-[620px] w-full max-h-[85vh] sm:max-h-[82vh] shadow-2xl relative flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
@@ -574,7 +761,7 @@ export function GiveModal({
               {isInitializing ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  <span>Redirecting to Paystack...</span>
+                  <span>Opening Paystack Checkout...</span>
                 </>
               ) : (
                 <span>Make Payment</span>
@@ -603,6 +790,82 @@ export function GiveModal({
         )}
       </div>
     </div>
+
+      {/* Portal: Floating Close Button & Close Confirmation Prompt above Paystack Modal */}
+      {typeof document !== "undefined" &&
+        (isPaystackCheckoutOpen || showClosePaymentPrompt) &&
+        createPortal(
+          <>
+            {isPaystackCheckoutOpen && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPromptMode("confirm-close");
+                  setShowClosePaymentPrompt(true);
+                }}
+                aria-label="Close payment window"
+                className="fixed top-4 right-4 z-[10000] bg-white/95 hover:bg-white text-[#0a0a0a] border border-gray-200 shadow-xl rounded-full px-4 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-semibold cursor-pointer transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <X className="size-4" />
+                <span>Close Payment</span>
+              </button>
+            )}
+
+            {showClosePaymentPrompt && (
+              <div
+                className="fixed inset-0 z-[10010] flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm"
+                role="alertdialog"
+                aria-modal="true"
+                aria-labelledby="cancel-payment-title"
+                aria-describedby="cancel-payment-desc"
+              >
+                <div className="bg-white rounded-[20px] max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100 text-center">
+                  <div className="size-12 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto mb-4">
+                    <AlertTriangle className="size-6" />
+                  </div>
+
+                  <h3
+                    id="cancel-payment-title"
+                    className="font-display font-recursive-sans font-bold text-xl text-[#0a0a0a] mb-2"
+                  >
+                    Cancel Payment?
+                  </h3>
+
+                  <p
+                    id="cancel-payment-desc"
+                    className="text-sm text-gray-600 leading-relaxed mb-6"
+                  >
+                    Your payment has not been finalized yet. Are you sure you want to close the payment window?
+                  </p>
+
+                  <div className="flex items-center justify-center gap-2 text-xs text-gray-500 mb-5">
+                    <ShieldCheck className="size-4 text-emerald-600 shrink-0" />
+                    <span>Your session is secured by Paystack</span>
+                  </div>
+
+                  <div className="flex flex-col sm:flex-row gap-3 w-full">
+                    <button
+                      type="button"
+                      onClick={handleContinuePayment}
+                      className="flex-1 py-3 px-5 rounded-full bg-[#180c62] hover:bg-[#251394] text-white text-sm font-semibold transition-all cursor-pointer shadow-sm"
+                    >
+                      Continue Payment
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmClosePayment}
+                      className="flex-1 py-3 px-5 rounded-full border border-red-200 text-red-600 hover:bg-red-50 text-sm font-semibold transition-all cursor-pointer"
+                    >
+                      Yes, Close Payment
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </>,
+          document.body
+        )}
+    </>
   );
 }
 

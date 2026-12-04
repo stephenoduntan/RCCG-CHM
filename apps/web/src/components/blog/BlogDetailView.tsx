@@ -7,6 +7,7 @@ import { Check } from "lucide-react";
 import { Container } from "@/components/layout/Container";
 import { BlogPost, getRelatedBlogPosts } from "@/lib/blog-data";
 import { useManagedBlogs } from "@/lib/content-store";
+import { scrollToElementSmoothly } from "@/lib/smooth-scroll";
 
 interface BlogDetailViewProps {
   post: BlogPost;
@@ -31,7 +32,7 @@ export function BlogDetailView({ post: initialPost }: BlogDetailViewProps) {
   const scrollToSection = (id: string) => {
     const el = document.getElementById(id);
     if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "start" });
+      scrollToElementSmoothly(el);
     }
   };
 

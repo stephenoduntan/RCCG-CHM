@@ -179,6 +179,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({
       success: true,
       authorization_url: paystackJson.data.authorization_url,
+      access_code: paystackJson.data.access_code,
       reference: paystackJson.data.reference,
     });
   } catch (error) {

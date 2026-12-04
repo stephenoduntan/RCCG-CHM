@@ -13,6 +13,7 @@ import {
   MENU_RESOURCES,
 } from "@/lib/constants";
 import { HEADER_VISIBILITY_EVENT } from "@/lib/hooks/useHeaderVisibility";
+import { scrollToHashSmoothly } from "@/lib/smooth-scroll";
 import { Container } from "./Container";
 
 export interface HeaderProps {
@@ -117,6 +118,79 @@ export function Header({ variant }: HeaderProps) {
       );
     }
   }, [isVisible, isSticky]);
+
+  // Lock body scroll and close Menu Overlay on Escape key
+  useEffect(() => {
+    if (!isMenuOpen) return;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setIsMenuOpen(false);
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMenuOpen]);
+
+  // Smooth scroll for internal same-page anchor links (#section or /current-path#section)
+  useEffect(() => {
+    const handleDocumentClick = (e: MouseEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return;
+      }
+
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+
+      const rawHref = anchor.getAttribute("href") || "";
+      let targetHash = "";
+
+      if (rawHref.startsWith("#") && rawHref.length > 1) {
+        targetHash = rawHref;
+      } else if (rawHref.includes("#")) {
+        try {
+          const parsed = new URL(anchor.href, window.location.href);
+          if (
+            parsed.origin === window.location.origin &&
+            parsed.pathname === window.location.pathname &&
+            parsed.hash.length > 1
+          ) {
+            targetHash = parsed.hash;
+          }
+        } catch {
+          return;
+        }
+      }
+
+      if (!targetHash) return;
+
+      if (scrollToHashSmoothly(targetHash)) {
+        e.preventDefault();
+        setIsMenuOpen(false);
+        if (window.location.hash !== targetHash) {
+          window.history.pushState(null, "", targetHash);
+        }
+      }
+    };
+
+    document.addEventListener("click", handleDocumentClick);
+    return () => document.removeEventListener("click", handleDocumentClick);
+  }, []);
 
   // Determine variant: explicit prop takes precedence, otherwise auto-detect from route
   // Note: /events (root) has a solid black hero (dark header), but /events/[slug] has a white background (light header)
@@ -234,13 +308,25 @@ export function Header({ variant }: HeaderProps) {
       </header>
 
       {/* Slide-over Drawer Menu Overlay */}
-      {isMenuOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-opacity">
-          <div
-            className="w-full max-w-md bg-[#051202] text-white h-full p-8 flex flex-col justify-between overflow-y-auto shadow-2xl animate-in slide-in-from-right duration-300"
-            role="dialog"
-            aria-modal="true"
-          >
+      <div
+        onClick={() => setIsMenuOpen(false)}
+        aria-hidden={!isMenuOpen}
+        className={`fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+          isMenuOpen
+            ? "opacity-100 visible pointer-events-auto"
+            : "opacity-0 invisible pointer-events-none"
+        }`}
+      >
+        <div
+          onClick={(e) => e.stopPropagation()}
+          className={`w-full max-w-md bg-[#051202] text-white h-full p-8 flex flex-col justify-between overflow-y-auto shadow-2xl transform transition-transform duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            isMenuOpen ? "translate-x-0" : "translate-x-full"
+          }`}
+          role="dialog"
+          aria-modal={isMenuOpen}
+          aria-label="Site navigation menu"
+          inert={!isMenuOpen || undefined}
+        >
             {/* Drawer Header */}
             <div className="flex items-center justify-between pb-6 border-b border-white/10">
               <div className="relative h-[80px] w-[110px]">
@@ -355,9 +441,8 @@ export function Header({ variant }: HeaderProps) {
               <p>{SITE_CONFIG.address}</p>
               <p>{SITE_CONFIG.phone}</p>
             </div>
-          </div>
         </div>
-      )}
+      </div>
     </>
   );
 }

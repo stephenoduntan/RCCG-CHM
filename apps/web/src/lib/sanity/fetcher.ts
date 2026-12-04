@@ -221,6 +221,24 @@ export async function fetchSanitySermons(): Promise<Sermon[]> {
   return [];
 }
 
+export async function fetchSanitySermonsRevalidated(
+  revalidateSeconds = 60
+): Promise<Sermon[]> {
+  try {
+    const docs = await client.fetch(
+      SERMONS_QUERY,
+      {},
+      { next: { revalidate: revalidateSeconds } }
+    );
+    if (Array.isArray(docs)) {
+      return docs.map(mapSanitySermon);
+    }
+  } catch (err) {
+    console.error("[Sanity] Failed to fetch revalidated sermons:", err);
+  }
+  return [];
+}
+
 export async function fetchSanityLatestSermons(): Promise<Sermon[]> {
   try {
     const docs = await client.fetch(LATEST_SERMONS_QUERY, {}, { cache: "no-store" });

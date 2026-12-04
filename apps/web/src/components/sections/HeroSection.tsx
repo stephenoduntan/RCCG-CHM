@@ -24,7 +24,7 @@ const HERO_VIDEO_NODES: VideoNode[] = [
     id: "node-top-1",
     title: "Congregation in Worship",
     label: "Worship Service",
-    videoUrl: "./videos/Pst. Agu Irukwu.webm",
+    videoUrl: "./videos/worship.webm",
     left: 0.62, // 12px / 1920
     top: 0.0, // 0px
     width: 10.42, // 200px / 1920
@@ -34,9 +34,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-top-2",
-    title: "Choose Life Conference",
-    label: "29 Years Festival",
-    videoUrl: "./videos/men conf..webm",
+    title: "Pst. Agu Irukwu Nuggets of Wisdom",
+    label: "FOD 2025",
+    videoUrl: "./videos/Pst. Agu Irukwu.webm",
     left: 17.5, // 336px / 1920
     top: 4.41, // 58px / 1316
     width: 20.83, // 400px / 1920
@@ -46,9 +46,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-top-3",
-    title: "Word of Faith Ministration",
+    title: "Prayer & Praise Service",
     label: "Pulpit Message",
-    videoUrl: "./videos/guest min..webm",
+    videoUrl: "./videos/prayer_praise.webm",
     left: 44.79, // 860px / 1920
     top: 0.0, // 0px
     width: 10.42, // 200px / 1920
@@ -58,8 +58,8 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-top-4",
-    title: "Sunlight of His Glory",
-    label: "Cathedral Grace",
+    title: "Festival of Destiny 2026",
+    label: "F0D 2026",
     videoUrl: "./videos/choose life action.webm",
     left: 61.67, // 1184px / 1920
     top: 4.41, // 58px / 1316
@@ -70,9 +70,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-top-5",
-    title: "Gospel Choir Ministration",
-    label: "Voices of Praise",
-    videoUrl: "./videos/Pst. Agu Irukwu.webm",
+    title: "Pastor Bisi Adewale Nuggets of Wisdom",
+    label: "Men's Weekend",
+    videoUrl: "./videos/Pst. Bisi Adewale.webm",
     left: 88.96, // 1708px / 1920
     top: 0.0, // 0px
     width: 10.42, // 200px / 1920
@@ -84,8 +84,8 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   // Middle Row Sides (2 cards)
   {
     id: "node-mid-left",
-    title: "Altar of Prayer & Intercession",
-    label: "Holy Communion",
+    title: "An Evening of Hymns",
+    label: "Hymnal Sunday",
     videoUrl: "./videos/hymnal sunday.webm",
     left: 12.29, // (136 + 100) / 1920
     top: 33.5, // 480px / 1316
@@ -110,8 +110,8 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   // Bottom Row (3 cards)
   {
     id: "node-bot-1",
-    title: "Choral Hymns of Old",
-    label: "Sacred Harmonies",
+    title: "Ezer Women Montage",
+    label: "Ezer Women Conference 2026",
     videoUrl: "./videos/ezzer women montage.webm",
     left: 17.5, // 336px / 1920
     top: 66, // 1018px / 1316
@@ -122,9 +122,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-bot-2",
-    title: "Sanctuary of Faith",
-    label: "The Cross & Fellowship",
-    videoUrl: "./videos/hymnal sunday.webm",
+    title: "Church Dedication Montage",
+    label: "Teens & Children Church Dedication 2026",
+    videoUrl: "./videos/church dedication.webm",
     left: 44.79, // 860px / 1920
     top: 60.5, // 960px / 1316
     width: 10.42, // 200px / 1920
@@ -134,9 +134,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-bot-3",
-    title: "Stained Glass Radiance",
-    label: "Heritage & Vision",
-    videoUrl: "./videos/Pst. Agu Irukwu.webm",
+    title: "Men Montage",
+    label: "Men's Weekend 2026",
+    videoUrl: "./videos/men.webm",
     left: 61.67, // 1184px / 1920
     top: 66, // 1018px / 1316
     width: 20.83, // 400px / 1920

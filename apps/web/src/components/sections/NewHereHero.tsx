@@ -52,7 +52,7 @@ export function NewHereHero() {
       {/* ─── Background Video Layer (replaces static picture) ─────────── */}
       <video
         ref={videoRef}
-        src="/videos/choose life action.webm"
+        src="/videos/intro.webm"
         autoPlay
         loop
         muted

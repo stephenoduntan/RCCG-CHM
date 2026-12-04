@@ -188,7 +188,7 @@ export function HouseFellowshipView() {
               href="#connect-callout"
               className="bg-white/10 hover:bg-white/20 border border-white/30 text-white font-sans font-medium text-sm sm:text-base px-6 sm:px-7 py-3 sm:py-3.5 rounded-full transition-colors cursor-pointer"
             >
-              leader a Fellowship
+              Become a Fellowship Leader
             </a>
           </div>
         </Container>
@@ -506,7 +506,7 @@ export function HouseFellowshipView() {
               </h2>
               <p className="font-sans text-base sm:text-lg text-[#616161] leading-relaxed">
                 Can&apos;t find a center on your street, or interested in opening your
-                living room as a fellowship leader? The House Fellowship Directorate of
+                abode to host a fellowship? The House Fellowship Directorate of
                 RCCG Court of His Majesty is ready to assist you.
               </p>
               {/* <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm text-[#404040] pt-2">

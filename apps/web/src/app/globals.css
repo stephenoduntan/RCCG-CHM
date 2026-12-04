@@ -46,6 +46,7 @@ body {
 /* ─── Smooth Scrolling ─────────────────────────────────────────────── */
 html {
   scroll-behavior: smooth;
+  scroll-padding-top: var(--header-offset, 124px);
 }
 
 /* ─── Focus Styles ─────────────────────────────────────────────────── */
@@ -81,4 +82,10 @@ html {
 
 .animate-header-slide-down {
   animation: headerSlideDown 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ─── Paystack Inline V2 Overlay Layering ──────────────────────────── */
+iframe[id^="inline-background-"],
+iframe[id^="inline-checkout-"] {
+  z-index: 9990 !important;
 }
