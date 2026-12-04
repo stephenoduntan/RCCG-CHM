@@ -72,7 +72,7 @@ const HERO_VIDEO_NODES: VideoNode[] = [
     id: "node-top-5",
     title: "Pastor Bisi Adewale Nuggets of Wisdom",
     label: "Men's Weekend",
-    videoUrl: "./videos/Pst. Bisi Adewale.webm",
+    videoUrl: "./videos/Pst. Fred Odekhian.webm",
     left: 88.96, // 1708px / 1920
     top: 0.0, // 0px
     width: 10.42, // 200px / 1920
@@ -96,9 +96,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-mid-right",
-    title: "Joyful Praise & Adoration",
-    label: "Sunday Celebration",
-    videoUrl: "./videos/guest min..webm",
+    title: "Church Dedication Montage",
+    label: "Teens & Children Church Dedication 2026",
+    videoUrl: "./videos/church dedication.webm",
     left: 77.29, // (1384 + 100) / 1920
     top: 33.5, // 480px / 1316
     width: 10.42, // 200px / 1920
@@ -122,9 +122,9 @@ const HERO_VIDEO_NODES: VideoNode[] = [
   },
   {
     id: "node-bot-2",
-    title: "Church Dedication Montage",
-    label: "Teens & Children Church Dedication 2026",
-    videoUrl: "./videos/church dedication.webm",
+    title: "Church Ministries",
+    label: "Ministries & Departments",
+    videoUrl: "./videos/dept.webm",
     left: 44.79, // 860px / 1920
     top: 60.5, // 960px / 1316
     width: 10.42, // 200px / 1920

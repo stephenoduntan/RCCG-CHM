@@ -530,7 +530,7 @@ export function HouseFellowshipView() {
                 Locate My Center
               </Link> */}
               <a
-                href="tel:+2348033068989"
+                href="tel:+2348054284137"
                 className="bg-white hover:bg-neutral-50 border border-[#d0d2d6] text-[#0a0a0a] rounded-full px-6 py-4 text-base font-medium transition-colors text-center inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
               >
                 <Phone className="size-4 text-[#180c62]" />
